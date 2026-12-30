@@ -1,0 +1,50 @@
+<!-- Germs Feature List
+Completed
+[x] 1v1 local hotseat prototype with destructible pixel terrain
+[x] Acid pit dissolve, floating damage text, screen shake, health HUD, and match restart
+[x] Clean crater transparency erasing
+[x] Jump / hop (W or ↑)
+[x] Per-turn wind gauge and physics drift
+[x] Gradual ~3-turn wind-swell ramping (climbing toward peaks and easing back down instead of snapping per turn)
+[x] Expanded 14-weapon roster with ammo tracking (Acid Glob, Disinfectant Grenade, Spore Cluster, Cough Shot, Sneeze Blast, Soap Bar Bomb, Sanitizer Strike, Slippery Soap Skimmer, Slime Splatter, Heavy Booger Mortar, Mega-Sneeze Finisher, Foam Drill, Bio-Gel Plug, and Dust Bunny)
+[x] Mid-turn active weapon triggers (Space / Left-Click for Foam Drill & Dust Bunny) and live fuse/timer countdowns
+[x] Dynamic terrain additions & cache refresh (addTerrainEllipse / refreshTerrainCache for Bio-Gel Plug)
+[x] 25-second turn countdown timer
+[x] Split into separate files (index.html, style.css, config.js, maps.js, terrain.js, ai.js, game.js, plus weapons.js) using classic <script> tags
+[x] Team/squad turn rotation (cycling through living units)
+[x] Combined team HP bars at the top HUD
+[x] Shared team weapon ammo pool
+[x] Computer AI opponent upgraded to evaluate all 14 weapons (arcs, hitscan, cones, strikes, drills, gel plugs, dust bunnies, and drop bombs), handle noCharge / strikeTargetX, and roll a 1–5s thinking pause
+[x] Quick mode switch: Vs. AI vs. Local 2-Player
+[x] Top-right floating turn timer with clock icon
+[x] Animated windsock in the top middle of the battle window
+[x] Change Weapon button opening a grid-based weapon inventory overlay
+[x] AI difficulty slider UI (Easy to Sniper)
+[x] Upgraded lumpy germ sprites (cilia/spikes, interior vacuoles, damage cracks/drool), snot-green palette, active-turn ring removed, and decluttered # badge + HP bar + pointer + white cloud thinking bubble
+[x] Bio gel doesn't use a turn
+[x] left and right facing walking animation
+[x] Full screen mode
+[x] AI don't move
+[x] Pause button for local/player vs ai
+
+To Do — Bug Fixes
+[ ] Fix AI difficulty scaling (Easy still lands every shot—verify aiDifficulty is passed cleanly from game.js to ai.js and widen the miss margin)
+[ ] Bulk-playtest & polish edge cases across all 14 weapons and animations (especially Foam Drill, Bio-Gel Plug, Dust Bunny, and Soap Bar Bomb, plus AI self-damage/waste tuning)
+[x] Immediate turn-skip / settling transition when the active germ dissolves in the pool (fixing the 25s wait bug)
+[ ] death animations almost done, need improvement
+[ ] Camera shake impact based on type of weapon, bigger blast = bigger shake
+
+Up Next — Step 3: Audio, Menus & Map Variety
+[ ] Multiple themed maps (Hospital Ward default + Petri Dish preserved in maps.js)
+[ ] Web Audio cartoon sound effects (squelch, charge, boom, dissolve)
+[ ] Main menu mockup (Mode: Vs. AI / Local 2P, Squads: 3v3 / 1v3 / 1v1, AI difficulty slider, and "Create Multiplayer Lobby" stub)
+[ ] Weapon inventory overlay changes
+[ ] Weapon icons
+[ ] Animated germ breathing 
+Planned — Step 4: Platform & Online Multiplayer
+[ ] CrazyGames SDK integration (leaderboards, stats, ads)
+[ ] Photon lobby-code multiplayer (with future option to migrate to self-hosted PeerJS)
+[ ] Cosmetic germ skins progression system (unlockable squad themes/palettes earned via play, keeping team silhouette clarity and hitboxes intact)
+[ ] Mobile controls
+[ ] Land Mines
+[ ] 

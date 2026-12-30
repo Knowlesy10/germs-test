@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Germs — Hospital Ward</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="menu.css" />
+</head>
+<body class="menu-open">
+
+  <!-- Main Menu Overlay -->
+  <div class="main-menu visible" id="main-menu" role="dialog" aria-modal="true" aria-labelledby="main-menu-title" aria-hidden="false">
+    <div class="menu-backdrop" aria-hidden="true"></div>
+
+    <div class="mm-shell">
+      <header class="mm-hero">
+        <h1 class="mm-logo-wrap" id="main-menu-title" aria-label="Germs — Turn-Based Bio Warfare">
+          <img
+            id="menu-logo"
+            class="menu-logo"
+            src="images/germs-Logo.png"
+            alt="Germs — Turn-Based Bio Warfare"
+            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+          />
+          <span class="menu-logo-fallback" aria-hidden="true" hidden>GERMS</span>
+        </h1>
+      </header>
+
+      <div class="mm-card">
+        <div class="mm-card-inner">
+        <section class="mm-section" aria-labelledby="mm-mode-heading">
+          <div class="mm-section-head">
+            <h2 id="mm-mode-heading">Select Game Mode</h2>
+          </div>
+          <div class="mm-choice-grid mm-choice-grid--3" role="group" aria-labelledby="mm-mode-heading">
+            <button class="mm-choice active" type="button" data-menu-mode="ai" aria-pressed="true">
+              <span class="mm-choice-title">VS. AI</span>
+              <span class="mm-choice-desc">Play against adaptive AI bots</span>
+            </button>
+            <button class="mm-choice" type="button" data-menu-mode="local" aria-pressed="false">
+              <span class="mm-choice-title">Local 2 Player</span>
+              <span class="mm-choice-desc">Pass &amp; play hotseat mode</span>
+            </button>
+            <button class="mm-choice" type="button" data-menu-mode="multiplayer" aria-pressed="false">
+              <span class="mm-tag">Create a Room</span>
+              <span class="mm-choice-title">Multiplayer</span>
+              <span class="mm-choice-desc">Host an online match</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="mm-section" aria-labelledby="mm-squad-heading">
+          <div class="mm-section-head">
+            <h2 id="mm-squad-heading">Squad Size</h2>
+          </div>
+          <div class="mm-choice-grid mm-choice-grid--3" role="group" aria-labelledby="mm-squad-heading">
+            <button class="mm-choice active" type="button" data-menu-squad="3v3" aria-pressed="true">
+              <span class="mm-choice-title">3v3</span>
+              <span class="mm-choice-desc">Standard Squad</span>
+            </button>
+            <button class="mm-choice" type="button" data-menu-squad="1v3" aria-pressed="false">
+              <span class="mm-choice-title">1v3</span>
+              <span class="mm-choice-desc">Solo Challenge</span>
+            </button>
+            <button class="mm-choice" type="button" data-menu-squad="1v1" aria-pressed="false">
+              <span class="mm-choice-title">1v1</span>
+              <span class="mm-choice-desc">Duel</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="mm-section" aria-labelledby="mm-map-heading">
+          <div class="mm-section-head">
+            <h2 id="mm-map-heading">Select Map</h2>
+          </div>
+          <div class="mm-map-grid" role="group" aria-labelledby="mm-map-heading">
+            <button class="mm-map-card active" type="button" data-menu-map="hospital" aria-pressed="true">
+              <span class="mm-map-thumb" aria-hidden="true">
+                <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">
+                  <rect width="160" height="90" fill="#3f4d59"></rect>
+                  <rect y="58" width="160" height="32" fill="#27323c"></rect>
+                  <rect x="12" y="50" width="62" height="16" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"></rect>
+                  <rect x="18" y="45" width="24" height="9" rx="2" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"></rect>
+                  <rect x="96" y="24" width="42" height="32" rx="2" fill="#f8fafc" stroke="#1e293b" stroke-width="2"></rect>
+                  <path d="M117 30v20M107 40h20" stroke="#dc2626" stroke-width="4"></path>
+                  <ellipse cx="76" cy="78" rx="46" ry="8" fill="rgba(250, 204, 21, 0.55)"></ellipse>
+                  <rect x="105" y="60" width="4" height="22" fill="#94a3b8"></rect>
+                </svg>
+                <span class="mm-map-check">&check;</span>
+              </span>
+              <span class="mm-map-info">
+                <span class="mm-map-name">Hospital Ward</span>
+                <span class="mm-map-desc">Destructible shelving &amp; disinfectant spill hazards</span>
+              </span>
+            </button>
+
+            <button class="mm-map-card" type="button" data-menu-map="petri" aria-pressed="false">
+              <span class="mm-map-thumb" aria-hidden="true">
+                <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">
+                  <rect width="160" height="90" fill="#0a1820"></rect>
+                  <ellipse cx="80" cy="47" rx="70" ry="38" fill="#132d36" stroke="#8ce8cc" stroke-width="4"></ellipse>
+                  <ellipse cx="80" cy="47" rx="56" ry="29" fill="#1f4a4c" stroke="#48b89f" stroke-width="2"></ellipse>
+                  <circle cx="58" cy="43" r="8" fill="#84cc16" opacity="0.75"></circle>
+                  <circle cx="92" cy="51" r="11" fill="#22c55e" opacity="0.55"></circle>
+                  <circle cx="108" cy="38" r="5" fill="#a3e635" opacity="0.8"></circle>
+                  <circle cx="75" cy="57" r="4" fill="#bef264" opacity="0.65"></circle>
+                  <path d="M25 47h8M127 47h8M80 9v8M80 77v8" stroke="rgba(140, 232, 204, 0.35)" stroke-width="1.5"></path>
+                </svg>
+                <span class="mm-map-check">&check;</span>
+              </span>
+              <span class="mm-map-info">
+                <span class="mm-map-name">Petri Dish</span>
+                <span class="mm-map-desc">Glass rim &amp; nutrient fluid pools</span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section class="mm-difficulty" id="mm-difficulty-section" aria-labelledby="mm-diff-heading">
+          <div class="mm-section-head">
+            <h2 id="mm-diff-heading">AI Difficulty</h2>
+            <span class="mm-diff-readout" id="menu-difficulty-label">Normal</span>
+          </div>
+          <input
+            type="range"
+            id="menu-difficulty-slider"
+            class="mm-range"
+            min="1"
+            max="5"
+            step="1"
+            value="2"
+            aria-label="AI difficulty"
+          />
+          <div class="mm-range-ticks" aria-hidden="true">
+            <span>Easy</span>
+            <span>Normal</span>
+            <span>Hard</span>
+            <span>Expert</span>
+            <span>Sniper</span>
+          </div>
+          <p class="mm-diff-help" id="menu-difficulty-help">Standard bot aim &amp; movement</p>
+        </section>
+        </div>
+
+        <div class="mm-cta-row">
+          <button class="mm-start-btn" id="menu-start-btn" type="button">
+            <svg class="mm-start-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5l11 7-11 7V5z" fill="currentColor"></path>
+            </svg>
+            <span>Start Match</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mm-viewport-footer">
+      <span class="mm-version">v1.2.0</span>
+      <button class="mm-secondary-btn" id="menu-credits-btn" type="button">Credits &amp; Settings</button>
+    </footer>
+
+    <div class="mm-submodal" id="menu-submodal" aria-hidden="true">
+      <div class="mm-submodal-card" role="dialog" aria-modal="true" aria-labelledby="menu-submodal-title">
+        <div class="mm-submodal-head">
+          <h2 id="menu-submodal-title">Credits &amp; Settings</h2>
+          <button class="mm-submodal-close" id="menu-submodal-close" type="button" aria-label="Close panel">&times;</button>
+        </div>
+        <div class="mm-submodal-body" id="menu-submodal-body"></div>
+        <div class="mm-submodal-actions">
+          <button class="mm-secondary-btn" id="menu-submodal-back" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode & Squad Selector Bar -->
+  <div class="mode-bar">
+    <div class="mode-group">
+      <span class="mode-label">Mode</span>
+      <button class="pill-btn mode-btn active" type="button" data-mode="ai">Vs. AI</button>
+      <button class="pill-btn mode-btn" type="button" data-mode="local">Local 2P</button>
+    </div>
+
+    <div class="mode-group">
+      <span class="mode-label">Squads</span>
+      <button class="pill-btn squad-btn active" type="button" data-squad="3v3">3v3</button>
+      <button class="pill-btn squad-btn" type="button" data-squad="1v3">1v3</button>
+      <button class="pill-btn squad-btn" type="button" data-squad="1v1">1v1</button>
+    </div>
+
+    <div class="mode-group difficulty-group" id="difficulty-group">
+      <label class="mode-label" for="difficulty-slider">AI Difficulty</label>
+      <input
+        type="range"
+        id="difficulty-slider"
+        class="difficulty-slider"
+        min="1"
+        max="5"
+        step="1"
+        value="2"
+      />
+      <span class="difficulty-value" id="difficulty-label">Normal</span>
+    </div>
+
+    <button class="pill-btn action-btn" id="new-match-btn" type="button">New Match</button>
+    <button class="pill-btn menu-btn" id="open-menu-btn" type="button">Main Menu</button>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="player-card p1">
+      <div class="player-name" style="color: #4ade80;">
+        <span id="p1-team-label">Player 1 (Green)</span>
+        <span class="hp-text" id="p1-hp-text">300 HP</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="p1-hp-bar"></div></div>
+      <div class="unit-pips" id="p1-pips"></div>
+    </div>
+
+    <div class="center-hud">
+      <div class="turn-badge" id="turn-badge">Player 1's Turn</div>
+    </div>
+
+    <div class="player-card p2">
+      <div class="player-name" style="color: #c084fc;">
+        <span class="hp-text" id="p2-hp-text">300 HP</span>
+        <span id="p2-team-label">AI Squad (Purple)</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="p2-hp-bar"></div></div>
+      <div class="unit-pips" id="p2-pips"></div>
+    </div>
+  </div>
+
+  <!-- Game Canvas & In-Window Overlays -->
+  <div class="stage-wrap">
+    <canvas id="game" width="1200" height="675"></canvas>
+
+    <!-- Top-Left Inventory Button -->
+    <button class="change-weapon-btn hud-inventory-btn" id="change-weapon-btn" type="button">
+      <svg class="grid-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span>Inventory</span>
+      <span class="equipped-chip">
+        <span class="equipped-dot" id="equipped-dot"></span>
+        <span id="equipped-name">Acid Glob</span>
+        <span class="equipped-ammo" id="equipped-ammo">&infin;</span>
+      </span>
+    </button>
+
+    <!-- Top-Right Turn Timer with Clock Icon -->
+    <div class="hud-timer" id="turn-timer-wrap" aria-label="Turn timer">
+      <svg class="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polyline points="12 7 12 12 15.5 14"></polyline>
+      </svg>
+      <span class="turn-timer-text" id="turn-timer">25s</span>
+    </div>
+
+    <!-- Pause & Fullscreen Controls -->
+    <div class="hud-corner-controls">
+      <button class="hud-pause-btn" id="pause-btn" type="button" aria-label="Pause game" aria-pressed="false">
+        <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+        </svg>
+        <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5l11 7-11 7V5z"></path>
+        </svg>
+        <span id="pause-label">Pause</span>
+      </button>
+      <button class="hud-fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Toggle fullscreen">
+        <svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"></path>
+        </svg>
+        <span id="fullscreen-label">Fullscreen</span>
+      </button>
+    </div>
+
+    <!-- Grid-Based Weapon Inventory Overlay -->
+    <div class="inventory-overlay" id="inventory-overlay" aria-hidden="true">
+      <div class="inventory-card" role="dialog" aria-label="Weapon Inventory">
+        <div class="inventory-header">
+          <div>
+            <h3>Weapon Inventory</h3>
+            <p class="inventory-sub">Select a weapon to equip &middot; or press 1&ndash;9</p>
+          </div>
+          <button class="inventory-close" id="inventory-close-btn" type="button" aria-label="Close weapon inventory">&times;</button>
+        </div>
+        <div class="inventory-grid" id="inventory-grid"></div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="pause-overlay" id="pause-overlay" aria-hidden="true">
+      <div class="pause-card" role="dialog" aria-modal="true" aria-label="Game paused">
+        <span class="pause-title">Paused</span>
+        <p class="pause-hint">The match is frozen. Resume when you're ready.</p>
+        <button class="btn-resume" id="resume-btn" type="button">Resume</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="game-over-overlay" id="game-over-overlay">
+      <div class="game-over-card">
+        <h2 id="winner-text">Player 1 Wins!</h2>
+        <div class="game-over-actions">
+          <button class="btn-restart" id="restart-btn" type="button">Play Again</button>
+          <button class="btn-secondary" id="gameover-menu-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Control Hints -->
+  <div class="bottom-bar">
+    <div class="controls-bar">
+      <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Crawl</span>
+      <span><kbd>W</kbd>/<kbd>&uarr;</kbd> Hop</span>
+      <span><kbd>Tab</kbd> Weapons</span>
+      <span><kbd>P</kbd> Pause</span>
+      <span><kbd>Mouse</kbd> Aim</span>
+      <span>Hold <kbd>Click</kbd>/<kbd>Space</kbd> Fire</span>
+    </div>
+  </div>
+
+  <!-- Load order matters: config -> camera -> weapons -> maps -> map files -> terrain -> ai -> game -->
+  <script src="config.js"></script>
+  <script src="camera.js"></script>
+  <script src="weapons.js"></script>
+  <script src="maps.js"></script>
+  <script src="maps/hospital.js"></script>
+  <script src="maps/petri.js"></script>
+  <script src="terrain.js"></script>
+  <script src="ai.js"></script>
+  <script src="game.js"></script>
+  <script src="menu.js"></script>
+</body>
+</html>
