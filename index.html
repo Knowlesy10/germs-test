@@ -306,7 +306,7 @@
 
     <!-- Touch Controls -->
     <div class="mobile-controls" id="mobile-controls" aria-hidden="true">
-      <div class="mc-hint" id="mc-hint">Drag the map to aim &middot; 2 fingers pan &amp; pinch zoom</div>
+      <div class="mc-hint" id="mc-hint">Drag map to move &middot; Joystick to aim &middot; Tap map to target</div>
       <div class="mc-cluster mc-move-cluster">
         <button class="mc-btn mc-move" id="mc-left-btn" type="button" aria-label="Crawl left">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -321,9 +321,14 @@
           <button class="mc-btn mc-small" id="mc-zoom-out-btn" type="button" aria-label="Zoom out">&minus;</button>
           <button class="mc-btn mc-small" id="mc-zoom-in-btn" type="button" aria-label="Zoom in">+</button>
           <button class="mc-btn mc-small" id="mc-zoom-fit-btn" type="button" aria-label="Fit map">FIT</button>
-          <button class="mc-btn mc-small mc-pan-toggle" id="mc-pan-btn" type="button" aria-label="Toggle one-finger camera pan" aria-pressed="false">PAN</button>
         </div>
-        <button class="mc-btn mc-shoot" id="mc-shoot-btn" type="button" aria-label="Charge and fire">FIRE</button>
+        <div class="mc-fire-row">
+          <div class="mc-aim-pad" id="mc-aim-pad" role="group" aria-label="Aim joystick">
+            <div class="mc-aim-ring" aria-hidden="true"></div>
+            <div class="mc-aim-stick" id="mc-aim-stick" aria-hidden="true"></div>
+          </div>
+          <button class="mc-btn mc-shoot" id="mc-shoot-btn" type="button" aria-label="Charge and fire">FIRE</button>
+        </div>
       </div>
     </div>
 

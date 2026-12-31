@@ -82,6 +82,7 @@ let mouseCanvasX = VIEW_W / 2;
 let mouseCanvasY = VIEW_H / 2;
 let mouseX = WIDTH / 2;
 let mouseY = HEIGHT / 2;
+let joystickAimAngle = null;
 let isCharging = false;
 let chargePower = 0;
 
@@ -2270,6 +2271,10 @@ function drawLiquidPool(currentMap) {
 // =============================================================================
 function updateAimFromMouse() {
   if (isPaused || !activeGerm || !activeGerm.alive || isCurrentTurnAI() || isInventoryOpen) return;
+  if (typeof joystickAimAngle === "number") {
+    activeGerm.aimAngle = joystickAimAngle;
+    return;
+  }
   activeGerm.aimAngle = Math.atan2(mouseY - activeGerm.y, mouseX - activeGerm.x);
 }
 
@@ -2315,6 +2320,7 @@ canvas.addEventListener(
 
 canvas.addEventListener("mousedown", (e) => {
   if (isPaused) return;
+  joystickAimAngle = null;
   const rect = canvas.getBoundingClientRect();
   mouseCanvasX = (e.clientX - rect.left) * (VIEW_W / rect.width);
   mouseCanvasY = (e.clientY - rect.top) * (VIEW_H / rect.height);
@@ -2354,6 +2360,7 @@ canvas.addEventListener("mousedown", (e) => {
 });
 
 window.addEventListener("mousemove", (e) => {
+  if (e.movementX || e.movementY) joystickAimAngle = null;
   const rect = canvas.getBoundingClientRect();
   mouseCanvasX = (e.clientX - rect.left) * (VIEW_W / rect.width);
   mouseCanvasY = (e.clientY - rect.top) * (VIEW_H / rect.height);
@@ -2549,8 +2556,14 @@ function isTouchCapable() {
   );
 }
 
-function isFullscreenActive() {
+let pseudoFullscreen = false;
+
+function isNativeFullscreen() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function isFullscreenActive() {
+  return isNativeFullscreen() || pseudoFullscreen;
 }
 
 function fitGameCanvas() {
@@ -2592,30 +2605,49 @@ function unlockLandscape() {
 }
 
 async function enterFullscreenLandscape() {
+  pseudoFullscreen = true;
+  syncFullscreenUI();
+
   const el = document.documentElement;
   try {
-    if (!isFullscreenActive()) {
+    if (!isNativeFullscreen()) {
       if (el.requestFullscreen) {
         await el.requestFullscreen();
       } else if (el.webkitRequestFullscreen) {
         el.webkitRequestFullscreen();
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
       }
     }
   } catch (_) {}
+
   await lockLandscape();
+
+  if (isNativeFullscreen()) {
+    pseudoFullscreen = false;
+  }
   syncFullscreenUI();
 }
 
 async function toggleFullscreen() {
   if (isFullscreenActive()) {
     unlockLandscape();
-    try {
-      if (document.exitFullscreen) {
-        await document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-      }
-    } catch (_) {}
+    if (isNativeFullscreen()) {
+      try {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        } else if (document.mozCancelFullScreen) {
+          document.mozCancelFullScreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        }
+      } catch (_) {}
+    }
+    pseudoFullscreen = false;
     syncFullscreenUI();
   } else {
     await enterFullscreenLandscape();
@@ -2633,12 +2665,19 @@ function syncFullscreenUI() {
   requestAnimationFrame(fitGameCanvas);
 }
 
+function handleNativeFullscreenChange() {
+  if (isNativeFullscreen()) {
+    pseudoFullscreen = false;
+  }
+  syncFullscreenUI();
+}
+
 fullscreenBtn.addEventListener("click", toggleFullscreen);
 if (menuFullscreenBtn) {
   menuFullscreenBtn.addEventListener("click", toggleFullscreen);
 }
-document.addEventListener("fullscreenchange", syncFullscreenUI);
-document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
 window.addEventListener("resize", fitGameCanvas);
 window.addEventListener("orientationchange", () => {
   setTimeout(() => {
@@ -2663,11 +2702,13 @@ const mcShootBtn = document.getElementById("mc-shoot-btn");
 const mcZoomOutBtn = document.getElementById("mc-zoom-out-btn");
 const mcZoomInBtn = document.getElementById("mc-zoom-in-btn");
 const mcZoomFitBtn = document.getElementById("mc-zoom-fit-btn");
-const mcPanBtn = document.getElementById("mc-pan-btn");
+const mcAimPad = document.getElementById("mc-aim-pad");
+const mcAimStick = document.getElementById("mc-aim-stick");
 
-let touchPanMode = false;
 let touchPanLast = null;
+let touchSingle = null;
 let touchGesture = null;
+let aimPointer = null;
 const activeTouches = new Map();
 
 function syncRotateOverlay() {
@@ -2757,6 +2798,24 @@ function hideTouchHint() {
   if (mcHint) mcHint.classList.add("hidden");
 }
 
+function handleCanvasTap(clientX, clientY) {
+  if (isPaused || isInventoryOpen || isCurrentTurnAI()) return;
+  if (
+    gameState !== "AIMING" &&
+    gameState !== "CHARGING" &&
+    gameState !== "RETREAT"
+  ) {
+    return;
+  }
+  cancelAutoCamera();
+  setMouseFromClient(clientX, clientY);
+  joystickAimAngle = null;
+  if (canTouchAimNow()) {
+    updateAimFromMouse();
+  }
+  updateCursorLock();
+}
+
 canvas.addEventListener(
   "touchstart",
   (e) => {
@@ -2765,33 +2824,36 @@ canvas.addEventListener(
     hideTouchHint();
 
     for (const t of e.changedTouches) {
-      activeTouches.set(t.identifier, { clientX: t.clientX, clientY: t.clientY });
+      activeTouches.set(t.identifier, {
+        id: t.identifier,
+        clientX: t.clientX,
+        clientY: t.clientY,
+        startClientX: t.clientX,
+        startClientY: t.clientY
+      });
     }
     const list = Array.from(activeTouches.values());
 
     if (list.length === 1) {
       const t = list[0];
       const p = clientToCanvasPoint(t.clientX, t.clientY);
-      mouseCanvasX = p.x;
-      mouseCanvasY = p.y;
-      syncWorldMouse();
-
-      const shouldPan = touchPanMode || !canTouchAimNow();
-      if (shouldPan) {
-        cancelAutoCamera();
-        camMode = "manual";
-        touchPanLast = { x: p.x, y: p.y };
-        isPanning = true;
-        updateCursorLock();
-      } else {
-        cancelAutoCamera();
-        updateAimFromMouse();
-      }
+      touchSingle = {
+        id: t.id,
+        startClientX: t.clientX,
+        startClientY: t.clientY,
+        startTime: performance.now(),
+        moved: false
+      };
+      touchPanLast = p;
+      touchGesture = null;
     } else if (list.length >= 2) {
+      touchSingle = null;
       touchPanLast = null;
       cancelAutoCamera();
       camMode = "manual";
+      isPanning = true;
       touchGesture = readTouchGesture(list);
+      updateCursorLock();
     }
   },
   { passive: false }
@@ -2804,13 +2866,16 @@ canvas.addEventListener(
     e.preventDefault();
 
     for (const t of e.changedTouches) {
-      if (activeTouches.has(t.identifier)) {
-        activeTouches.set(t.identifier, { clientX: t.clientX, clientY: t.clientY });
+      const existing = activeTouches.get(t.identifier);
+      if (existing) {
+        existing.clientX = t.clientX;
+        existing.clientY = t.clientY;
       }
     }
     const list = Array.from(activeTouches.values());
 
     if (list.length >= 2) {
+      touchSingle = null;
       const next = readTouchGesture(list);
       if (!touchGesture) {
         touchGesture = next;
@@ -2822,6 +2887,7 @@ canvas.addEventListener(
         zoomCameraAtCanvasPoint(next.midX, next.midY, targetZoom * ratio);
       }
       camMode = "manual";
+      isPanning = true;
       touchGesture = next;
       return;
     }
@@ -2830,26 +2896,56 @@ canvas.addEventListener(
       const t = list[0];
       const p = clientToCanvasPoint(t.clientX, t.clientY);
 
-      if (touchPanLast) {
-        panCameraByCanvasDelta(p.x - touchPanLast.x, p.y - touchPanLast.y);
-        touchPanLast = { x: p.x, y: p.y };
-        camMode = "manual";
-        return;
+      if (!touchSingle || touchSingle.id !== t.id) {
+        touchSingle = {
+          id: t.id,
+          startClientX: t.clientX,
+          startClientY: t.clientY,
+          startTime: performance.now(),
+          moved: true
+        };
+        touchPanLast = p;
       }
 
-      if (canTouchAimNow()) {
-        mouseCanvasX = p.x;
-        mouseCanvasY = p.y;
-        syncWorldMouse();
-        updateAimFromMouse();
+      if (!touchSingle.moved) {
+        const travel = Math.hypot(
+          t.clientX - touchSingle.startClientX,
+          t.clientY - touchSingle.startClientY
+        );
+        if (travel < 7) return;
+        touchSingle.moved = true;
+        cancelAutoCamera();
+        camMode = "manual";
+        isPanning = true;
+        updateCursorLock();
       }
+
+      if (touchPanLast) {
+        panCameraByCanvasDelta(p.x - touchPanLast.x, p.y - touchPanLast.y);
+      }
+      touchPanLast = p;
     }
   },
   { passive: false }
 );
 
-function endCanvasTouches(e) {
-  for (const t of e.changedTouches) {
+function endCanvasTouches(e, allowTap) {
+  const ended = Array.from(e.changedTouches);
+  let tapCandidate = null;
+
+  if (
+    allowTap &&
+    activeTouches.size === 1 &&
+    ended.length === 1 &&
+    touchSingle &&
+    !touchSingle.moved &&
+    performance.now() - touchSingle.startTime < 400 &&
+    touchSingle.id === ended[0].identifier
+  ) {
+    tapCandidate = ended[0];
+  }
+
+  for (const t of ended) {
     activeTouches.delete(t.identifier);
   }
   const list = Array.from(activeTouches.values());
@@ -2859,29 +2955,38 @@ function endCanvasTouches(e) {
   }
   if (list.length === 0) {
     touchPanLast = null;
+    touchSingle = null;
+    touchGesture = null;
     isPanning = false;
     updateCursorLock();
+    if (tapCandidate) {
+      handleCanvasTap(tapCandidate.clientX, tapCandidate.clientY);
+    }
     return;
   }
   if (list.length === 1) {
     const t = list[0];
     const p = clientToCanvasPoint(t.clientX, t.clientY);
-    if (touchPanMode || !canTouchAimNow()) {
-      touchPanLast = { x: p.x, y: p.y };
-    } else {
-      touchPanLast = null;
-    }
+    touchSingle = {
+      id: t.id,
+      startClientX: t.clientX,
+      startClientY: t.clientY,
+      startTime: performance.now(),
+      moved: true
+    };
+    touchPanLast = p;
   }
 }
 
 canvas.addEventListener("touchend", (e) => {
   e.preventDefault();
-  endCanvasTouches(e);
+  endCanvasTouches(e, true);
 }, { passive: false });
 
 canvas.addEventListener("touchcancel", (e) => {
-  endCanvasTouches(e);
+  endCanvasTouches(e, false);
   touchPanLast = null;
+  touchSingle = null;
   touchGesture = null;
   isPanning = false;
   updateCursorLock();
@@ -3013,14 +3118,62 @@ if (mcZoomFitBtn) {
     fitCameraToMap();
   });
 }
-if (mcPanBtn) {
-  mcPanBtn.addEventListener("pointerdown", (e) => {
+function updateAimFromPad(clientX, clientY) {
+  if (!mcAimPad) return;
+  const rect = mcAimPad.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 3) return;
+
+  const angle = Math.atan2(dy, dx);
+  joystickAimAngle = angle;
+  if (activeGerm && activeGerm.alive) {
+    activeGerm.aimAngle = angle;
+  }
+
+  const maxR = rect.width * 0.34;
+  const scale = dist > maxR ? maxR / dist : 1;
+  if (mcAimStick) {
+    mcAimStick.style.transform = `translate(-50%, -50%) translate(${dx * scale}px, ${dy * scale}px)`;
+  }
+}
+
+function resetAimPadVisual() {
+  if (mcAimStick) {
+    mcAimStick.style.transform = "translate(-50%, -50%)";
+  }
+  if (mcAimPad) mcAimPad.classList.remove("active");
+}
+
+if (mcAimPad) {
+  mcAimPad.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (isPaused || isInventoryOpen) return;
-    touchPanMode = !touchPanMode;
-    mcPanBtn.classList.toggle("active", touchPanMode);
-    mcPanBtn.setAttribute("aria-pressed", String(touchPanMode));
+    if (isPaused || isInventoryOpen || isCurrentTurnAI()) return;
+    aimPointer = e.pointerId;
+    try {
+      mcAimPad.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    mcAimPad.classList.add("active");
+    updateAimFromPad(e.clientX, e.clientY);
   });
+
+  mcAimPad.addEventListener("pointermove", (e) => {
+    if (aimPointer !== e.pointerId) return;
+    e.preventDefault();
+    updateAimFromPad(e.clientX, e.clientY);
+  });
+
+  const releaseAimPad = (e) => {
+    if (aimPointer !== e.pointerId) return;
+    aimPointer = null;
+    resetAimPadVisual();
+  };
+  mcAimPad.addEventListener("pointerup", releaseAimPad);
+  mcAimPad.addEventListener("pointercancel", releaseAimPad);
+  mcAimPad.addEventListener("lostpointercapture", releaseAimPad);
 }
 
 document.addEventListener("gesturestart", (e) => e.preventDefault());
