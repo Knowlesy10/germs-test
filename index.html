@@ -413,6 +413,13 @@
     <!-- Touch Controls -->
     <div class="mobile-controls" id="mobile-controls" aria-hidden="true">
       <div class="mc-hint" id="mc-hint">Drag map to move &middot; Joystick to aim &middot; Tap map to target</div>
+      <!-- Camera controls: top-left of the battle window -->
+      <div class="mc-cam-cluster">
+        <button class="mc-btn mc-small" id="mc-zoom-out-btn" type="button" aria-label="Zoom out">&minus;</button>
+        <button class="mc-btn mc-small" id="mc-zoom-in-btn" type="button" aria-label="Zoom in">+</button>
+        <button class="mc-btn mc-small" id="mc-zoom-fit-btn" type="button" aria-label="Fit map">FIT</button>
+      </div>
+      <!-- Left thumb: crawl -->
       <div class="mc-cluster mc-move-cluster">
         <button class="mc-btn mc-move" id="mc-left-btn" type="button" aria-label="Crawl left">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -420,20 +427,16 @@
         <button class="mc-btn mc-move" id="mc-right-btn" type="button" aria-label="Crawl right">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button class="mc-btn mc-jump" id="mc-jump-btn" type="button" aria-label="Hop">HOP</button>
       </div>
+      <!-- Right thumb: jump (left of joystick), fire (above joystick), aim joystick (bottom-right corner) -->
       <div class="mc-cluster mc-action-cluster">
-        <div class="mc-cam-row">
-          <button class="mc-btn mc-small" id="mc-zoom-out-btn" type="button" aria-label="Zoom out">&minus;</button>
-          <button class="mc-btn mc-small" id="mc-zoom-in-btn" type="button" aria-label="Zoom in">+</button>
-          <button class="mc-btn mc-small" id="mc-zoom-fit-btn" type="button" aria-label="Fit map">FIT</button>
-        </div>
-        <div class="mc-fire-row">
+        <div class="mc-combat-pad">
+          <button class="mc-btn mc-jump" id="mc-jump-btn" type="button" aria-label="Jump">JUMP</button>
+          <button class="mc-btn mc-shoot" id="mc-shoot-btn" type="button" aria-label="Charge and fire">FIRE</button>
           <div class="mc-aim-pad" id="mc-aim-pad" role="group" aria-label="Aim joystick">
             <div class="mc-aim-ring" aria-hidden="true"></div>
             <div class="mc-aim-stick" id="mc-aim-stick" aria-hidden="true"></div>
           </div>
-          <button class="mc-btn mc-shoot" id="mc-shoot-btn" type="button" aria-label="Charge and fire">FIRE</button>
         </div>
       </div>
     </div>
@@ -501,7 +504,7 @@
             <h3 id="controls-pc-heading">PC / Mouse</h3>
             <ul>
               <li><span>Crawl</span><kbd>A</kbd> / <kbd>D</kbd> or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd></li>
-              <li><span>Hop</span><kbd>W</kbd> or <kbd>&uarr;</kbd></li>
+              <li><span>Jump</span><kbd>W</kbd> or <kbd>&uarr;</kbd></li>
               <li><span>Aim</span><kbd>Move mouse</kbd></li>
               <li><span>Fire</span>Hold <kbd>Left Click</kbd> / <kbd>Space</kbd></li>
               <li><span>Zoom</span><kbd>Mouse wheel</kbd></li>
@@ -515,7 +518,7 @@
             <h3 id="controls-laptop-heading">Laptop / Trackpad</h3>
             <ul>
               <li><span>Crawl</span><kbd>A</kbd> / <kbd>D</kbd> or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd></li>
-              <li><span>Hop</span><kbd>W</kbd> or <kbd>&uarr;</kbd></li>
+              <li><span>Jump</span><kbd>W</kbd> or <kbd>&uarr;</kbd></li>
               <li><span>Aim</span><kbd>Move cursor</kbd></li>
               <li><span>Fire</span><kbd>Click</kbd> / <kbd>Space</kbd></li>
               <li><span>Zoom</span><kbd>Pinch</kbd> or <kbd>Two-finger scroll</kbd></li>
@@ -529,7 +532,7 @@
             <h3 id="controls-tablet-heading">Tablet / Touch</h3>
             <ul>
               <li><span>Crawl</span><kbd>&#9664;</kbd> / <kbd>&#9654;</kbd></li>
-              <li><span>Hop</span><kbd>HOP</kbd></li>
+              <li><span>Jump</span><kbd>JUMP</kbd></li>
               <li><span>Aim</span><kbd>Aim joystick</kbd> or <kbd>Tap map</kbd></li>
               <li><span>Fire</span><kbd>FIRE</kbd></li>
               <li><span>Zoom</span><kbd>Pinch</kbd> or <kbd>&minus;</kbd> / <kbd>+</kbd></li>
@@ -566,7 +569,7 @@
   <div class="bottom-bar">
     <div class="controls-bar">
       <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Crawl</span>
-      <span><kbd>W</kbd>/<kbd>&uarr;</kbd> Hop</span>
+      <span><kbd>W</kbd>/<kbd>&uarr;</kbd> Jump</span>
       <span><kbd>Tab</kbd> Weapons</span>
       <span><kbd>P</kbd> Pause</span>
       <span><kbd>Mouse</kbd> Aim</span>
