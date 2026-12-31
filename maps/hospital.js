@@ -976,8 +976,13 @@ function drawTerrainSittingBed(c) {
   c.restore();
 }
 
-function drawTerrainElevatedBed(c) {
-  // Full-size flat elevated Hospital Bed #2 (x = 2228..2868) — OPEN underneath, casters submerged!
+function drawTerrainElevatedBed(c, opts = {}) {
+  // Flat hospital bed deck (inner mattress x = 2254..2838, top y = 1170).
+  // opts.pillow / opts.panels / opts.clutter let the arena skip protrusions
+  // so the mattress top is a clean, flat, spawnable deck.
+  const showPillow = opts.pillow !== false;
+  const showPanels = opts.panels !== false;
+  const showClutter = opts.clutter !== false;
   const innerX = 2254;
   const innerW = 584;
   const mattressY = 1170;
@@ -1058,27 +1063,33 @@ function drawTerrainElevatedBed(c) {
   c.lineWidth = 2.4;
   c.strokeRect(innerX, mattressY + 1, 402, 56);
 
-  mapRoundRect(c, 2704, mattressY - 22, 126, 32, 11);
-  c.fillStyle = "#f8f9f5";
-  c.fill();
-  c.strokeStyle = "#1e293b";
-  c.lineWidth = 2.2;
-  c.stroke();
+  if (showPillow) {
+    mapRoundRect(c, 2704, mattressY - 22, 126, 32, 11);
+    c.fillStyle = "#f8f9f5";
+    c.fill();
+    c.strokeStyle = "#1e293b";
+    c.lineWidth = 2.2;
+    c.stroke();
+  }
 
   // 4. SPLIT TUBULAR SIDE RAILS
   drawBedSideRail(c, 2292, 232, mattressY + 6, deckTopY + 14, 4);
   drawBedSideRail(c, 2562, 232, mattressY + 6, deckTopY + 14, 4);
 
   // 5. FOOTBOARD & HEADBOARD
-  drawBedPanel(c, 2228, 1084, 26, 176);
-  drawBedPanel(c, 2838, 1018, 30, 242);
+  if (showPanels) {
+    drawBedPanel(c, 2228, 1084, 26, 176);
+    drawBedPanel(c, 2838, 1018, 30, 242);
+  }
 
   // 6. Clipboard clipped onto open steel deck rail
   drawTerrainClipboard(c, 2504, 1250, 68, 90, true);
 
-  drawTerrainSanitizerBottle(c, 2546, mattressY);
-  drawTerrainWipesTub(c, 2594, mattressY);
-  drawTerrainDrinkCup(c, 2654, mattressY - 48, "#7dd3fc");
+  if (showClutter) {
+    drawTerrainSanitizerBottle(c, 2546, mattressY);
+    drawTerrainWipesTub(c, 2594, mattressY);
+    drawTerrainDrinkCup(c, 2654, mattressY - 48, "#7dd3fc");
+  }
   c.restore();
 }
 
@@ -1890,20 +1901,407 @@ function getHospitalBgCache(w, h, waterY) {
   return hospitalBgCache;
 }
 
+// =============================================================================
+// MIRRORED ARENA GEOMETRY — QC redesign
+// Every playable surface below is defined once on the left half and mirrored
+// across x = WIDTH / 2 (1440) for the right half.
+//
+// LEFT-HALF TIER PROFILE (top surfaces, heights above WATER_Y = 1525):
+//   low bench      x   70..280   y 1350  (175 above water)
+//   step locker    x  280..420   y 1260  ( 90 up from low)
+//   mid bed deck   x  420..1004  y 1170  ( 90 up from step; top tier band)
+//   privacy rail   x  944..1004  y 1080  ( 90 up from bed)
+//   step tower     x 1004..1100  y 1080  ( 90 up from bed)
+//   supply tower   x 1100..1200  y  990  ( 90 up)
+//   gurney bridge  x 1200..1385  y  900  ( 90 up; 625 above water; centre gap 110)
+//   wall cabinet   x  200..380   y 1080  (overhead cover over low pocket + step)
+// RIGHT HALF is the exact mirror: x' = 2880 - x.
+// =============================================================================
+
+// Upper wall cabinet: overhead cover over the low corner + spawnable mid ledge
+function drawWallCabinet(c, x, yTop, w, h, doors = 3) {
+  c.save();
+  mapRoundRect(c, x, yTop, w, h, 5);
+  c.fillStyle = "#d7dee4";
+  c.fill();
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.stroke();
+
+  // pale counter top strip
+  c.fillStyle = "#f8fafc";
+  c.fillRect(x + 1.5, yTop + 1.5, w - 3, 12);
+  c.fillStyle = "#94a3b8";
+  c.fillRect(x + 1.5, yTop + 13.5, w - 3, 4);
+
+  // doors with recessed panels + handles
+  const pad = 10;
+  const top = yTop + 24;
+  const dh = h - 36;
+  const dw = (w - pad * 2 - (doors - 1) * 6) / doors;
+  for (let i = 0; i < doors; i++) {
+    const dx = x + pad + i * (dw + 6);
+    c.fillStyle = i % 2 === 0 ? "#eef2f6" : "#e6ebef";
+    c.fillRect(dx, top, dw, dh);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 1.8;
+    c.strokeRect(dx, top, dw, dh);
+    c.fillStyle = "#334155";
+    c.fillRect(dx + dw - 9, top + dh / 2 - 8, 4, 16);
+  }
+
+  // underside shadow band
+  c.fillStyle = "#94a3b8";
+  c.fillRect(x + 2, yTop + h - 6, w - 4, 4);
+  c.restore();
+}
+
+// Low padded bench with storage drawers; casters sit submerged in the pool
+function drawLowBench(c, x, topY, w) {
+  c.save();
+  const bodyY = topY + 30;
+  const bodyBottom = 1610;
+
+  // solid storage body
+  c.fillStyle = "#dfe6ea";
+  c.fillRect(x + 6, bodyY, w - 12, bodyBottom - bodyY);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.strokeRect(x + 6, bodyY, w - 12, bodyBottom - bodyY);
+
+  // drawers
+  const dx = x + 18;
+  const dw = w - 36;
+  for (const dy of [topY + 46, topY + 116]) {
+    c.fillStyle = "#eef2f6";
+    c.fillRect(dx, dy, dw, 54);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 2;
+    c.strokeRect(dx, dy, dw, 54);
+    c.fillStyle = "#334155";
+    c.fillRect(x + w / 2 - 24, dy + 24, 48, 6);
+  }
+  // lower panel (mostly below the waterline)
+  c.fillStyle = "#c5cfd7";
+  c.fillRect(dx, topY + 186, dw, 74);
+  c.strokeStyle = "#475569";
+  c.lineWidth = 2;
+  c.strokeRect(dx, topY + 186, dw, 74);
+
+  // padded blue seat cushion (top surface)
+  mapRoundRect(c, x, topY, w, 32, 11);
+  c.fillStyle = "#3b82f6";
+  c.fill();
+  c.strokeStyle = "#0f172a";
+  c.lineWidth = 2.8;
+  c.stroke();
+  c.fillStyle = "rgba(255, 255, 255, 0.30)";
+  c.fillRect(x + 16, topY + 5, w - 32, 5);
+
+  // casters submerged under WATER_Y
+  for (const wx of [x + 34, x + w - 34]) {
+    c.fillStyle = "#1e293b";
+    c.beginPath();
+    c.arc(wx, 1576, 26, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#cbd5e1";
+    c.beginPath();
+    c.arc(wx, 1576, 10, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#0f172a";
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.arc(wx, 1576, 10, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.restore();
+}
+
+// Bedside locker / drawer pedestal that doubles as a staircase step
+function drawStepLocker(c, x, topY, w, bottomY) {
+  c.save();
+  // solid body
+  c.fillStyle = "#e6ebef";
+  c.fillRect(x, topY, w, bottomY - topY);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.strokeRect(x, topY, w, bottomY - topY);
+
+  // top slab (walkable surface at y = topY)
+  c.fillStyle = "#94a3b8";
+  c.fillRect(x, topY, w, 12);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.2;
+  c.strokeRect(x, topY, w, 12);
+
+  // drawers
+  const pad = 9;
+  const dh = 48;
+  let dy = topY + 22;
+  while (dy + dh < Math.min(bottomY - 56, 1500)) {
+    c.fillStyle = "#eef2f6";
+    c.fillRect(x + pad, dy, w - pad * 2, dh);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 2;
+    c.strokeRect(x + pad, dy, w - pad * 2, dh);
+    c.fillStyle = "#334155";
+    c.fillRect(x + w / 2 - Math.min(20, (w - pad * 2) / 3), dy + dh / 2 - 3, Math.min(40, (w - pad * 2) / 1.5), 6);
+    dy += dh + 9;
+  }
+  // lower cabinet panel
+  const panelY = dy;
+  if (panelY < bottomY - 20) {
+    c.fillStyle = "#c5cfd7";
+    c.fillRect(x + pad, panelY, w - pad * 2, bottomY - panelY - 20);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 2;
+    c.strokeRect(x + pad, panelY, w - pad * 2, bottomY - panelY - 20);
+  }
+
+  // casters partially submerged
+  if (bottomY > 1500) {
+    for (const wx of [x + 24, x + w - 24]) {
+      c.fillStyle = "#1e293b";
+      c.beginPath();
+      c.arc(wx, bottomY + 8, 22, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#cbd5e1";
+      c.beginPath();
+      c.arc(wx, bottomY + 8, 8, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+// Tall open-shelf supply cupboard used as the step below the centre bridge
+function drawSupplyTower(c, x, topY, w, bottomY) {
+  c.save();
+  const inset = 10;
+
+  // solid body
+  c.fillStyle = "#d2dae1";
+  c.fillRect(x, topY, w, bottomY - topY);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.8;
+  c.strokeRect(x, topY, w, bottomY - topY);
+
+  // top slab
+  c.fillStyle = "#eef2f6";
+  c.fillRect(x, topY, w, 16);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.2;
+  c.strokeRect(x, topY, w, 16);
+
+  // open cubbies with rolled towels / folded linen
+  for (let i = 0; i < 3; i++) {
+    const sy = topY + 28 + i * 78;
+    c.fillStyle = "#9fb0bd";
+    c.fillRect(x + inset, sy, w - inset * 2, 62);
+    c.strokeStyle = "#334155";
+    c.lineWidth = 1.8;
+    c.strokeRect(x + inset, sy, w - inset * 2, 62);
+
+    c.fillStyle = i % 2 === 0 ? "#f1f5f9" : "#99f6e4";
+    mapRoundRect(c, x + inset + 6, sy + 14, w - inset * 2 - 12, 22, 10);
+    c.fill();
+    c.strokeStyle = "#1e293b";
+    c.lineWidth = 1.6;
+    c.stroke();
+
+    c.fillStyle = i % 2 === 0 ? "#5eead4" : "#f1f5f9";
+    mapRoundRect(c, x + inset + 12, sy + 36, w - inset * 2 - 24, 20, 9);
+    c.fill();
+    c.stroke();
+  }
+
+  // lower cabinet doors
+  const doorTop = topY + 28 + 3 * 78 + 6;
+  const doorW = (w - inset * 2 - 6) / 2;
+  for (let i = 0; i < 2; i++) {
+    const dx = x + inset + i * (doorW + 6);
+    c.fillStyle = i === 0 ? "#eef2f6" : "#e6ebef";
+    c.fillRect(dx, doorTop, doorW, 86);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 2;
+    c.strokeRect(dx, doorTop, doorW, 86);
+    c.fillStyle = "#334155";
+    c.fillRect(i === 0 ? dx + doorW - 8 : dx + 4, doorTop + 35, 4, 16);
+  }
+
+  // lower solid body
+  c.fillStyle = "#c2ccd5";
+  c.fillRect(x + 2, doorTop + 94, w - 4, bottomY - (doorTop + 94) - 2);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.4;
+  c.strokeRect(x + 2, doorTop + 94, w - 4, bottomY - (doorTop + 94) - 2);
+  c.restore();
+}
+
+// Small folding privacy screen standing on a bed deck (step up + lateral cover)
+function drawStandingPrivacyScreen(c, x, topY, w, bottomY) {
+  c.save();
+  const railH = 10;
+  const leaves = 2;
+  const lw = w / leaves;
+
+  for (let i = 0; i < leaves; i++) {
+    const lx = x + i * lw;
+    c.fillStyle = i === 0 ? "#d0dcd5" : "#dce6e0";
+    c.fillRect(lx + 2, topY + railH, lw - 4, bottomY - (topY + railH));
+    c.strokeStyle = "#1e293b";
+    c.lineWidth = 2.2;
+    c.strokeRect(lx + 2, topY + railH, lw - 4, bottomY - (topY + railH));
+
+    c.strokeStyle = "rgba(51, 65, 85, 0.35)";
+    c.lineWidth = 1.4;
+    for (let sx = lx + 8; sx < lx + lw - 4; sx += 7) {
+      c.beginPath();
+      c.moveTo(sx, topY + railH + 6);
+      c.lineTo(sx, bottomY - 12);
+      c.stroke();
+    }
+    // bottom frame bar
+    c.fillStyle = "#94a3b8";
+    c.fillRect(lx + 2, bottomY - 10, lw - 4, 9);
+    c.strokeStyle = "#1e293b";
+    c.lineWidth = 1.8;
+    c.strokeRect(lx + 2, bottomY - 10, lw - 4, 9);
+  }
+
+  // top rail (walkable at y = topY)
+  mapRoundRect(c, x, topY, w, railH, 4);
+  c.fillStyle = "#e2e8f0";
+  c.fill();
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.2;
+  c.stroke();
+  c.fillStyle = "#f8fafc";
+  c.fillRect(x + 4, topY + 2, w - 8, 2.5);
+  c.restore();
+}
+
+// Chunky under-deck storage base: gives beds and gurneys real destructible mass
+function drawMassBase(c, x, y, w, h, drawers = 3) {
+  c.save();
+  mapRoundRect(c, x, y, w, h, 7);
+  c.fillStyle = "#cbd5e1";
+  c.fill();
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.stroke();
+
+  c.fillStyle = "#94a3b8";
+  c.fillRect(x + 4, y + 5, w - 8, 8);
+
+  const pad = 14;
+  const gap = 8;
+  const dw = (w - pad * 2 - gap * (drawers - 1)) / drawers;
+  const dy = y + 22;
+  const dh = h - 36;
+  for (let i = 0; i < drawers; i++) {
+    const dx = x + pad + i * (dw + gap);
+    c.fillStyle = i % 2 === 0 ? "#eef2f6" : "#e6ebef";
+    c.fillRect(dx, dy, dw, dh);
+    c.strokeStyle = "#475569";
+    c.lineWidth = 2;
+    c.strokeRect(dx, dy, dw, dh);
+    c.fillStyle = "#334155";
+    c.fillRect(dx + dw / 2 - 16, dy + dh / 2 - 3, 32, 6);
+  }
+  c.restore();
+}
+
+// Wheeled gurney half that reaches toward the centre gap (top at y = topY)
+function drawGurneyBridge(c, x, topY, w, pillowRight = false) {
+  c.save();
+  const deckBottomY = topY + 62;
+
+  // legs + casters down into the pool
+  for (const lx of [x + 26, x + w - 26]) {
+    c.fillStyle = "#cbd5e1";
+    c.fillRect(lx - 9, deckBottomY, 18, 1586 - deckBottomY);
+    c.strokeStyle = "#1e293b";
+    c.lineWidth = 2.2;
+    c.strokeRect(lx - 9, deckBottomY, 18, 1586 - deckBottomY);
+
+    c.fillStyle = "#1e293b";
+    c.beginPath();
+    c.arc(lx, 1592, 24, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#cbd5e1";
+    c.beginPath();
+    c.arc(lx, 1592, 9, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#0f172a";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(lx, 1592, 9, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  // steel deck frame
+  c.fillStyle = "#64748b";
+  c.fillRect(x, topY + 34, w, 28);
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.strokeRect(x, topY + 34, w, 28);
+  for (let bx = x + 16; bx < x + w - 12; bx += 22) {
+    c.fillStyle = "#e2e8f0";
+    c.fillRect(bx, topY + 45, 8, 6);
+  }
+
+  // padded mattress top
+  mapRoundRect(c, x, topY, w, 36, 9);
+  c.fillStyle = "#f4f6f3";
+  c.fill();
+  c.strokeStyle = "#1e293b";
+  c.lineWidth = 2.6;
+  c.stroke();
+
+  // teal blanket band + flat sheet, all flush with the walkable surface
+  c.fillStyle = "#2e7573";
+  c.fillRect(x + 46, topY + 1.5, w - 92, 33);
+  c.fillStyle = "#1e5250";
+  c.fillRect(x + 46, topY + 24, w - 92, 10);
+  c.fillStyle = "#f8f9f5";
+  c.fillRect(pillowRight ? x + w - 56 : x + 10, topY + 3, 46, 30);
+  c.strokeStyle = "rgba(30, 41, 59, 0.35)";
+  c.lineWidth = 1.6;
+  c.strokeRect(x + 46, topY + 1.5, w - 92, 33);
+
+  // flat inked pillow at the outer end
+  const pillowX = pillowRight ? x + w - 44 : x + 8;
+  c.fillStyle = "#e2e8f0";
+  mapRoundRect(c, pillowX, topY + 4, 36, 28, 10);
+  c.fill();
+  c.strokeStyle = "rgba(30, 41, 59, 0.4)";
+  c.lineWidth = 1.5;
+  c.stroke();
+
+  // under-frame storage basket for destructible mass
+  drawMassBase(c, x + 12, topY + 60, w - 24, 86, 2);
+  c.restore();
+}
+
 MAPS.hospital = {
   id: "hospital",
   name: "Hospital Ward",
   backdropColor: "#5b6773",
   hazeTop: "rgba(96, 110, 126, 0.16)",
   hazeBottom: "rgba(64, 76, 88, 0.34)",
-  // 3v3 Left:  372 (Bed #1 sloped pillow) | 716 (Tray #1 clear slot) | 1060 (First-Aid Kit)
-  // 3v3 Right: 1656 (Wheelchair seat)    | 1974 (Folded clothes)    | 2292 (Tray #2 clear slot)
-  spawnLeft: [372, 1060],
-  spawnRight: [1656, 2292],
+  // Mirrored 3-band staircase arena (see tier profile above the helper functions).
+  // Fallback spawns only; getSpawnXs scans every valid surface on each half:
+  //   Left:  cabinet 200..380 @1080 | low bench 70..200 @1350 | step 280..420 @1260
+  //          mid bed 420..944 @1170 | privacy/tower 944..1134 @1080
+  //          supply tower 1100..1200 @990 | gurney bridge 1200..1330 @900
+  //   Right: exact mirror across x = 1440.
+  spawnLeft: [150, 1250],
+  spawnRight: [1630, 2730],
   craterScorchColor: "rgba(20, 30, 40, 0.55)",
   dissolveText: "DISINFECTED!",
   sporeColor: "226, 232, 240",
-  // Translucent yellow pool so submerged wheels, spokes, bucket & sign remain visible underwater
+  // Translucent yellow pool so submerged wheels and furniture stay visible underwater
   liquid: {
     topColor: "rgba(250, 204, 21, 0.56)",
     bottomColor: "rgba(180, 108, 6, 0.80)",
@@ -1914,97 +2312,61 @@ MAPS.hospital = {
   generateTerrain(tCtx, w, h) {
     tCtx.clearRect(0, 0, w, h);
 
-    // ----- UPPER AIR LAYER (clear of every spawn column) -----
-    drawTerrainHangingTV(tCtx, 22, 550, 326, 192, 0, "sport");
-    drawTerrainBalloons(tCtx, 1216, 490, 1204, 1230);
-    drawTerrainHangingTV(tCtx, 2528, 520, 326, 192, w, "bars");
+    const drawHalf = (mirror) => {
+      const mx = (x, ww) => (mirror ? w - x - ww : x);
 
-    // ----- LEFT WING (x = 12..1408) -----
-    // Solid floor plinth sitting submerged beneath bag & slippers
-    tCtx.save();
-    tCtx.fillStyle = "#334155";
-    tCtx.fillRect(12, 1556, 236, h - 1556);
-    tCtx.restore();
+      // 1. Wall cabinet — overhead cover over the low pocket + 1080 ledge
+      drawWallCabinet(tCtx, mx(200, 180), 1080, 180, 70, 2);
 
-    // Emergency Hospital Bag (bottom y=1562 -> 37px submerged) & Slippers (bottom y=1548 -> 23px dipped)
-    drawTerrainHospitalBag(tCtx, 62, 1408, 186, 154);
-    drawTerrainSlippers(tCtx, 14, 1548);
+      // 2. Low bench — lowest tier at 1350 (175px above water)
+      drawLowBench(tCtx, mx(70, 210), 1350, 210);
 
-    // Crutches leaning from submerged tip (y=1580) up to Bed #1 headboard
-    drawTerrainCrutches(tCtx, 242, 1580, 266, 1020);
+      // 3. Step locker from low bench (1350) up to mid bed (1170)
+      drawStepLocker(tCtx, mx(280, 140), 1260, 140, 1580);
 
-    // Full-size sitting-up Hospital Bed #1 (open underneath, chassis lapped by waves, casters submerged to y=1600)
-    drawTerrainSittingBed(tCtx);
+      // 4. Mid hospital bed deck at 1170, plus under-bed storage mass
+      if (!mirror) {
+        tCtx.save();
+        tCtx.translate(420 - 2254, 0);
+        drawTerrainElevatedBed(tCtx, { pillow: false, panels: false, clutter: false });
+        tCtx.restore();
+        drawMassBase(tCtx, 430, 1258, 564, 98, 3);
+      } else {
+        tCtx.save();
+        tCtx.translate(4714, 0);
+        tCtx.scale(-1, 1);
+        drawTerrainElevatedBed(tCtx, { pillow: false, panels: false, clutter: false });
+        tCtx.restore();
+        drawMassBase(tCtx, 1886, 1258, 564, 98, 3);
+      }
 
-    // Wheeled Overbed Food Tray #1 (clear slot for P1 #2 at x=716)
-    drawTerrainOverbedTray(tCtx, 568, 270, 1072, 824, -1);
-    drawTerrainFoodTrayItems(tCtx, 576, 1072);
-    drawTerrainDrinkCup(tCtx, 790, 1024, "#fde047");
+      // 5. Standing privacy screen at the inner end of the bed (1080 step + lateral cover)
+      drawStandingPrivacyScreen(tCtx, mx(944, 60), 1080, 60, 1170);
 
-    // Larger Bedside Locker / Trolley (x=950..1138, top y=1196, lower skirt & casters submerged!)
-    tCtx.save();
-    tCtx.fillStyle = "#e6ebef";
-    tCtx.fillRect(950, 1196, 188, 358);
-    tCtx.strokeStyle = "#1e293b";
-    tCtx.lineWidth = 2.6;
-    tCtx.strokeRect(950, 1196, 188, 358);
-    tCtx.fillStyle = "#94a3b8";
-    tCtx.fillRect(947, 1194, 194, 16);
-    tCtx.strokeRect(947, 1194, 194, 16);
+      // 6. Tall locker tower from the bed (1170) up to the 1080 ledge
+      drawStepLocker(tCtx, mx(1004, 96), 1080, 96, 1590);
 
-    tCtx.fillStyle = "#c5cfd7";
-    tCtx.fillRect(966, 1244, 156, 98);
-    tCtx.strokeStyle = "#334155";
-    tCtx.lineWidth = 2;
-    tCtx.strokeRect(966, 1244, 156, 98);
-    tCtx.fillStyle = "#475569";
-    tCtx.fillRect(1020, 1290, 48, 6.5);
+      // 7. Supply tower from the 1080 ledge up to 990
+      drawSupplyTower(tCtx, mx(1100, 100), 990, 100, 1600);
 
-    tCtx.fillStyle = "#c5cfd7";
-    tCtx.fillRect(966, 1366, 156, 126);
-    tCtx.strokeRect(966, 1366, 156, 126);
-    tCtx.fillStyle = "#475569";
-    tCtx.fillRect(1020, 1425, 48, 6.5);
+      // 8. Gurney bridge half at 900 (625px above water), reaching toward the centre gap
+      drawGurneyBridge(tCtx, mx(1200, 185), 900, 185, mirror);
+    };
 
-    for (const wx of [986, 1102]) {
-      tCtx.fillStyle = "#1e293b";
-      tCtx.beginPath();
-      tCtx.arc(wx, 1572, 28, 0, Math.PI * 2);
-      tCtx.fill();
-      tCtx.fillStyle = "#cbd5e1";
-      tCtx.beginPath();
-      tCtx.arc(wx, 1572, 11, 0, Math.PI * 2);
-      tCtx.fill();
-    }
-    tCtx.restore();
-
-    drawTerrainSanitizerBottle(tCtx, 956, 1194);
-    drawTerrainFirstAidKit(tCtx, 1000, 1102, 128, 92);
-
-    // Bigger Caution Wet Floor Sign + Rolling Mop Bucket seated deep IN the pool
-    drawTerrainWetFloorSign(tCtx, 1144, 1598, h);
-    drawTerrainMopBucket(tCtx, 1272, 1586, h);
-
-    // ----- OPEN CENTER CHASM (x = 1408..1504) -----
-
-    // ----- RIGHT WING (x = 1504..2868) -----
-    drawTerrainWheelchair(tCtx, h);
-    drawTerrainVisitorChair(tCtx, h);
-    drawTerrainPrivacyScreen(tCtx, h);
-
-    // Full-size flat elevated Hospital Bed #2 (open underneath, chassis lapped by waves, casters submerged to y=1600)
-    drawTerrainElevatedBed(tCtx);
-
-    // Wheeled Overbed Food/Fruit Tray #2 (clear left for P2 #3 at x=2292; foot extends right under Bed #2)
-    drawTerrainOverbedTray(tCtx, 2236, 300, 1006, 2240, 1);
-    drawTerrainFruitBowl(tCtx, 2422, 1006);
-    drawTerrainFlowerVase(tCtx, 2500, 1006);
+    drawHalf(false);
+    drawHalf(true);
   },
 
   drawBackground(ctx, w, h, waterY, elapsedTime) {
     const pour = getHospitalPourGeometry();
 
     ctx.drawImage(getHospitalBgCache(w, h, waterY), 0, 0);
+
+    // Set dressing is drawn here, behind the terrain layer, so it never acts
+    // as an accidental projectile-blocking collider (see G6 in MAP_FUNDAMENTALS).
+    drawTerrainHangingTV(ctx, 22, 550, 326, 192, 0, "sport");
+    drawTerrainBalloons(ctx, 1216, 490, 1160, 992);
+    drawTerrainHangingTV(ctx, 2528, 520, 326, 192, w, "bars");
 
     const wobbleA = Math.sin(elapsedTime * 10.5) * 2.8;
     const wobbleB = Math.cos(elapsedTime * 13.5) * 3.4;
