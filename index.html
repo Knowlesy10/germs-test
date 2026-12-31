@@ -167,15 +167,17 @@
           </div>
         </section>
         </div>
+      </div>
 
-        <div class="mm-cta-row">
-          <button class="mm-start-btn" id="menu-start-btn" type="button">
-            <svg class="mm-start-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 5l11 7-11 7V5z" fill="currentColor"></path>
-            </svg>
-            <span>Start Match</span>
-          </button>
-        </div>
+      <!-- Start CTA lives in normal flow below the card so the whole
+           logo + panel + button group can be centered as one unit. -->
+      <div class="mm-cta-row">
+        <button class="mm-start-btn" id="menu-start-btn" type="button">
+          <svg class="mm-start-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5l11 7-11 7V5z" fill="currentColor"></path>
+          </svg>
+          <span>Start Match</span>
+        </button>
       </div>
     </div>
 
@@ -419,14 +421,25 @@
         <button class="mc-btn mc-small" id="mc-zoom-in-btn" type="button" aria-label="Zoom in">+</button>
         <button class="mc-btn mc-small" id="mc-zoom-fit-btn" type="button" aria-label="Fit map">FIT</button>
       </div>
-      <!-- Left thumb: crawl -->
+      <!-- Left thumb: weapons above, crawl below -->
       <div class="mc-cluster mc-move-cluster">
-        <button class="mc-btn mc-move" id="mc-left-btn" type="button" aria-label="Crawl left">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button class="mc-btn mc-weapon-btn" id="mc-weapon-btn" type="button" aria-label="Open weapon inventory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Weapons</span>
         </button>
-        <button class="mc-btn mc-move" id="mc-right-btn" type="button" aria-label="Crawl right">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <div class="mc-move-row">
+          <button class="mc-btn mc-move" id="mc-left-btn" type="button" aria-label="Crawl left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="mc-btn mc-move" id="mc-right-btn" type="button" aria-label="Crawl right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
       </div>
       <!-- Right thumb: jump (left of joystick), fire (above joystick), aim joystick (bottom-right corner) -->
       <div class="mc-cluster mc-action-cluster">

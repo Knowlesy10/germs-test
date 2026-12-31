@@ -1348,6 +1348,15 @@ body.touch-device .mobile-controls {
 
 .mc-move-cluster {
   left: calc(10px + env(safe-area-inset-left, 0px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mc-move-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .mc-action-cluster {
@@ -1523,6 +1532,37 @@ body.touch-device .mobile-controls {
   font-size: 0.76rem;
   color: #bbf7d0;
   border-color: rgba(74, 222, 128, 0.55);
+}
+
+.mc-weapon-btn {
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px 0 14px;
+  border-radius: 24px;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.55);
+  border-top-color: rgba(186, 230, 253, 0.9);
+  background: linear-gradient(180deg, rgba(38, 84, 110, 0.9) 0%, rgba(21, 48, 65, 0.94) 100%);
+}
+
+.mc-weapon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mc-weapon-btn.open {
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.28),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.mc-weapon-btn:disabled {
+  opacity: 0.42;
+  filter: saturate(0.5);
+  cursor: not-allowed;
 }
 
 .mc-small {
@@ -1788,6 +1828,17 @@ body.touch-device.rotate-needed .rotate-overlay {
   .mc-move svg {
     width: 30px;
     height: 30px;
+  }
+
+  .mc-weapon-btn {
+    height: 42px;
+    padding: 0 14px 0 11px;
+    font-size: 0.68rem;
+  }
+
+  .mc-weapon-btn svg {
+    width: 17px;
+    height: 17px;
   }
 
   .mc-shoot {

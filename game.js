@@ -23,6 +23,7 @@ const pauseOverlay = document.getElementById("pause-overlay");
 const resumeBtn = document.getElementById("resume-btn");
 
 const changeWeaponBtn = document.getElementById("change-weapon-btn");
+const mcWeaponBtn = document.getElementById("mc-weapon-btn");
 const equippedDot = document.getElementById("equipped-dot");
 const equippedName = document.getElementById("equipped-name");
 const equippedAmmo = document.getElementById("equipped-ammo");
@@ -764,6 +765,7 @@ function openInventory() {
   inventoryOverlay.classList.add("visible");
   inventoryOverlay.setAttribute("aria-hidden", "false");
   changeWeaponBtn.classList.add("open");
+  if (mcWeaponBtn) mcWeaponBtn.classList.add("open");
   updateCursorLock();
 }
 
@@ -773,6 +775,7 @@ function closeInventory() {
   inventoryOverlay.classList.remove("visible");
   inventoryOverlay.setAttribute("aria-hidden", "true");
   changeWeaponBtn.classList.remove("open");
+  if (mcWeaponBtn) mcWeaponBtn.classList.remove("open");
   updateCursorLock();
 }
 
@@ -858,6 +861,7 @@ function updateWeaponBar() {
   const locked = isPaused || gameState !== "AIMING" || isCurrentTurnAI() || shotsRemaining > 0;
 
   changeWeaponBtn.disabled = locked;
+  if (mcWeaponBtn) mcWeaponBtn.disabled = locked;
   equippedDot.style.background = activeWeapon.projColor;
   equippedName.textContent = activeWeapon.name;
   equippedAmmo.textContent =
@@ -2623,6 +2627,7 @@ window.addEventListener("blur", () => {
 });
 
 changeWeaponBtn.addEventListener("click", toggleInventory);
+if (mcWeaponBtn) mcWeaponBtn.addEventListener("click", toggleInventory);
 inventoryCloseBtn.addEventListener("click", closeInventory);
 inventoryOverlay.addEventListener("click", (e) => {
   if (e.target === inventoryOverlay) {

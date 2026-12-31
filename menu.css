@@ -33,7 +33,13 @@ body.menu-open .pause-overlay {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  padding: clamp(12px, 2.5vh, 28px) 16px;
+  /* Reserve room for the fixed footer (bottom buttons) so the logo + panel
+     + Start Match group is centered in the free space above it. */
+  padding:
+    calc(clamp(12px, 2.2vh, 24px) + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(clamp(12px, 2.2vh, 24px) + 52px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
   color: #e6edf3;
   background: #0b1117;
 }
@@ -114,7 +120,7 @@ body.menu-open .pause-overlay {
 
 .mm-card {
   position: relative;
-  margin-bottom: 28px;
+  margin-bottom: 0;
   padding: clamp(8px, 1.2vh, 12px);
   border: 2px solid #12191f;
   border-top-color: #7b8b9a;
@@ -570,11 +576,11 @@ body.menu-open .pause-overlay {
 }
 
 .mm-cta-row {
-  position: absolute;
-  left: 50%;
-  bottom: -27px;
-  z-index: 5;
-  transform: translateX(-50%);
+  /* In normal flow below the panel so it is included in vertical centering */
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin: clamp(7px, 1vh, 11px) auto 0;
   padding: 6px 12px;
   border: 2px solid #141b21;
   border-top-color: #7b8b9a;
@@ -639,13 +645,15 @@ body.menu-open .pause-overlay {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: clamp(10px, 2vh, 18px);
+  bottom: calc(clamp(10px, 2vh, 18px) + env(safe-area-inset-bottom, 0px));
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 22px;
+  padding:
+    0 calc(22px + env(safe-area-inset-right, 0px))
+    0 calc(22px + env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
@@ -861,7 +869,7 @@ body.menu-open .pause-overlay {
   }
 
   .mm-card {
-    margin-bottom: 28px;
+    margin-bottom: 0;
     padding: clamp(7px, 1vh, 10px);
   }
 
@@ -912,9 +920,6 @@ body.menu-open .pause-overlay {
     padding: 9px 24px;
   }
 
-  .mm-cta-row {
-    bottom: -25px;
-  }
 }
 
 @media (max-height: 680px) {
@@ -931,7 +936,7 @@ body.menu-open .pause-overlay {
 
   .mm-shell {
     margin-top: 0;
-    margin-bottom: 30px;
+    margin-bottom: 8px;
   }
 
   .menu-logo {
@@ -1013,7 +1018,7 @@ body.menu-open .pause-overlay {
   }
 
   .mm-card {
-    margin-bottom: 28px;
+    margin-bottom: 0;
     padding: 10px;
   }
 
@@ -1061,7 +1066,6 @@ body.menu-open .pause-overlay {
   }
 
   .mm-cta-row {
-    bottom: -24px;
     width: min(300px, calc(100% - 28px));
     padding: 5px 8px;
   }
@@ -1421,7 +1425,6 @@ body.menu-open .pause-overlay {
 
 /* Footer start CTA */
 #main-menu .mm-cta-row {
-  bottom: -74px;
   padding: 6px 10px;
   border: 2px solid #0d1318;
   border-top-color: #5e7080;
@@ -1543,7 +1546,6 @@ body.menu-open .pause-overlay {
   }
 
   #main-menu .mm-cta-row {
-    bottom: -60px;
     padding: 4px 7px;
   }
 
