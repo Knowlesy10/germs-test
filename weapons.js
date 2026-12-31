@@ -356,7 +356,7 @@ let activeSnotMines = [];
 let activeRetreatMine = null;
 let freeActionPending = false;
 let bioGelPads = [];
-let megaUsedByTeam = [false, false];
+let megaUsedByTeam = [false, false, false, false, false];
 
 function resetWeaponState() {
   shotsRemaining = 0;
@@ -378,7 +378,10 @@ function resetMatchWeaponState() {
   activeSnotMines = [];
   activeRetreatMine = null;
   bioGelPads = [];
-  megaUsedByTeam = [false, false];
+  megaUsedByTeam = Array.from(
+    { length: typeof getMatchTeamCount === "function" ? getMatchTeamCount() : 5 },
+    () => false
+  );
 }
 
 function getEquippedWeapon() {

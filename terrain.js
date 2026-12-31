@@ -190,3 +190,77 @@ function getSpawnXs(side, count) {
 
   return getFallbackSpawnXs(side, count);
 }
+
+// Spread 3-5 teams around the arena in turn order, preserving the classic
+// left-half vs right-half layout for 2-team matches.
+function getTeamSpawnXs(teamId, teamCount, count) {
+  if (teamCount <= 2) return getSpawnXs(teamId, count);
+
+  const edge = 90;
+  const span = WIDTH - edge * 2;
+  const zoneWidth = span / teamCount;
+  const zoneMin = Math.ceil(edge + zoneWidth * teamId + 14);
+  const zoneMax = Math.floor(edge + zoneWidth * (teamId + 1) - 14);
+
+  const valid = [];
+  for (let x = zoneMin; x <= zoneMax; x += 8) {
+    if (isValidSpawnX(x)) valid.push(x);
+  }
+
+  const minGap = count <= 1 ? 0 : Math.min(105, (zoneMax - zoneMin) / (count + 0.5));
+
+  if (valid.length >= count) {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const pool = valid.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+      const picked = [];
+      for (const x of pool) {
+        if (picked.every((p) => Math.abs(p - x) >= minGap)) {
+          picked.push(x);
+          if (picked.length === count) break;
+        }
+      }
+      if (picked.length === count) {
+        picked.sort((a, b) => a - b);
+        return picked;
+      }
+    }
+  }
+
+  // Sparse terrain fallback: pick the best valid positions nearest the zone targets.
+  const center = (zoneMin + zoneMax) / 2;
+  const fallbackSpan = Math.max(120, Math.min(zoneWidth * 0.38, 130));
+  const fallbackMin = Math.max(edge, center - fallbackSpan);
+  const fallbackMax = Math.min(WIDTH - edge, center + fallbackSpan);
+  const targets = [];
+  for (let i = 0; i < count; i++) {
+    targets.push(count === 1 ? center : fallbackMin + (i * (fallbackMax - fallbackMin)) / (count - 1));
+  }
+
+  const chosen = [];
+  for (const target of targets) {
+    let best = null;
+    let bestDist = Infinity;
+    for (let x = Math.ceil(edge); x <= WIDTH - edge; x += 4) {
+      if (chosen.some((c) => Math.abs(c - x) < 28)) continue;
+      if (isValidSpawnX(x)) {
+        const d = Math.abs(x - target);
+        if (d < bestDist) {
+          bestDist = d;
+          best = x;
+        }
+      }
+    }
+    if (best === null) {
+      best = Math.round(Math.max(GERM_RADIUS + 16, Math.min(WIDTH - GERM_RADIUS - 16, target)));
+    }
+    chosen.push(best);
+  }
+  chosen.sort((a, b) => a - b);
+  return chosen;
+}

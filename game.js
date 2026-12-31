@@ -8,23 +8,17 @@ canvas.width = VIEW_W;
 canvas.height = VIEW_H;
 const ctx = canvas.getContext("2d");
 
-const p1TeamLabel = document.getElementById("p1-team-label");
-const p1HpText = document.getElementById("p1-hp-text");
-const p1HpBar = document.getElementById("p1-hp-bar");
-const p1Pips = document.getElementById("p1-pips");
-
-const p2TeamLabel = document.getElementById("p2-team-label");
-const p2HpText = document.getElementById("p2-hp-text");
-const p2HpBar = document.getElementById("p2-hp-bar");
-const p2Pips = document.getElementById("p2-pips");
-
-const turnBadge = document.getElementById("turn-badge");
+const hudEl = document.getElementById("hud");
+const hudSideLeft = document.getElementById("hud-side-left");
+const hudSideRight = document.getElementById("hud-side-right");
+const hudCenterTeam = document.getElementById("hud-center-team");
+const hudWeaponDock = document.getElementById("hud-weapon-dock");
 const turnTimerWrap = document.getElementById("turn-timer-wrap");
 const turnTimerEl = document.getElementById("turn-timer");
+const timerTeamLabel = document.getElementById("timer-team-label");
+const timerProgressEl = document.getElementById("timer-progress");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
-const fullscreenLabel = document.getElementById("fullscreen-label");
 const pauseBtn = document.getElementById("pause-btn");
-const pauseLabel = document.getElementById("pause-label");
 const pauseOverlay = document.getElementById("pause-overlay");
 const resumeBtn = document.getElementById("resume-btn");
 
@@ -40,34 +34,55 @@ const inventoryCloseBtn = document.getElementById("inventory-close-btn");
 const gameOverOverlay = document.getElementById("game-over-overlay");
 const winnerText = document.getElementById("winner-text");
 const restartBtn = document.getElementById("restart-btn");
-const newMatchBtn = document.getElementById("new-match-btn");
-
-const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
-const squadButtons = Array.from(document.querySelectorAll(".squad-btn"));
-const difficultyGroup = document.getElementById("difficulty-group");
-const difficultySlider = document.getElementById("difficulty-slider");
-const difficultyLabel = document.getElementById("difficulty-label");
 
 // =============================================================================
 // GAME STATE
 // =============================================================================
 let gameMode = "ai";
-let squadPreset = "3v3";
-let aiDifficulty = 2; // 1 (Easy) .. 5 (Sniper)
+let squadPreset = "3each";
+let playerCount = 2; // 2..5 teams/players
+let aiDifficulty = 2; // 1 (Easy) .. 4 (Sniper)
 
 // States: "AIMING" | "CHARGING" | "RETREAT" | "AI_THINKING" | "PROJECTILE" | "SETTLING" | "GAME_OVER"
 let gameState = "AIMING";
 let isPaused = false;
-let teams = [[], []];
+let teams = [];
 let germs = [];
 let activeTeam = 0;
 let activeGerm = null;
-let teamCursors = [0, 0];
+let teamCursors = [];
 
-let teamAmmo = [[], []];
-let selectedWeapons = [0, 0];
+let teamAmmo = [];
+let selectedWeapons = [];
 let isInventoryOpen = false;
-let cellDivisionUsed = [false, false];
+let cellDivisionUsed = [];
+
+function getMatchTeamCount() {
+  const n = Math.round(Number(playerCount));
+  return Math.max(2, Math.min(5, Number.isFinite(n) ? n : 2));
+}
+
+function getSquadOptionsForPlayers() {
+  return [
+    { id: "1each", title: "1 Germ", desc: "1 germ per player" },
+    { id: "2each", title: "2 Germs", desc: "2 germs per player" },
+    { id: "3each", title: "3 Germs", desc: "3 germs per player" }
+  ];
+}
+
+function normalizeSquadPresetForPlayers() {
+  const options = getSquadOptionsForPlayers();
+  if (!options.some((opt) => opt.id === squadPreset)) {
+    squadPreset = "3each";
+  }
+}
+
+function getMatchSquadCounts() {
+  const count = getMatchTeamCount();
+  normalizeSquadPresetForPlayers();
+  const preset = SQUAD_PRESETS[squadPreset] || SQUAD_PRESETS["3each"];
+  return Array.from({ length: count }, (_, i) => preset[i] ?? preset[0] ?? 3);
+}
 
 let projectiles = [];
 let particles = [];
@@ -125,17 +140,20 @@ function initBgSpores() {
 }
 
 function isCurrentTurnAI() {
-  return gameMode === "ai" && activeTeam === 1;
+  return gameMode === "ai" && activeTeam > 0;
 }
 
 function getTeamDisplayName(teamId, short = false) {
+  const palette = TEAM_COLORS[teamId] || TEAM_COLORS[0];
+  const colorName = palette.colorName || "Green";
   if (teamId === 0) {
-    return short ? "Player 1" : "Player 1 (Green)";
+    return short ? "Player 1" : `Player 1 (${colorName})`;
   }
   if (gameMode === "ai") {
-    return short ? "AI Bot" : "AI Squad (Purple)";
+    return short ? `AI ${teamId}` : `AI ${teamId} (${colorName})`;
   }
-  return short ? "Player 2" : "Player 2 (Purple)";
+  const playerNumber = teamId + 1;
+  return short ? `Player ${playerNumber}` : `Player ${playerNumber} (${colorName})`;
 }
 
 function drawRoundRectPath(context, x, y, w, h, r) {
@@ -157,7 +175,8 @@ function drawRoundRectPath(context, x, y, w, h, r) {
 // =============================================================================
 function createGerm(teamId, slotIndex, spawnX) {
   const surfaceY = findSurfaceY(spawnX);
-  const palette = TEAM_COLORS[teamId];
+  const palette = TEAM_COLORS[teamId] || TEAM_COLORS[0];
+  const onLeftSide = spawnX < WIDTH / 2;
   return {
     team: teamId,
     slot: slotIndex,
@@ -168,12 +187,21 @@ function createGerm(teamId, slotIndex, spawnX) {
     hp: GERM_MAX_HP,
     maxHp: GERM_MAX_HP,
     alive: true,
-    facing: teamId === 0 ? 1 : -1,
+    facing: onLeftSide ? 1 : -1,
     bodyColor: palette.body,
     darkColor: palette.dark,
-    aimAngle: teamId === 0 ? -Math.PI / 4 : (-3 * Math.PI) / 4,
+    aimAngle: onLeftSide ? -Math.PI / 4 : (-3 * Math.PI) / 4,
     wobbleOffset: Math.random() * Math.PI * 2
   };
+}
+
+function getNextAliveTeam(fromTeam) {
+  const count = teams.length;
+  for (let step = 1; step <= count; step++) {
+    const id = (fromTeam + step) % count;
+    if (teams[id] && teams[id].some((g) => g.alive)) return id;
+  }
+  return fromTeam;
 }
 
 function pickNextAliveGerm(teamId) {
@@ -347,7 +375,6 @@ function beginTurn(teamId, isIntro = false) {
 function restartGame() {
   isPaused = false;
   closeInventory();
-  cellDivisionUsed = [false, false];
   if (typeof resetMatchWeaponState === "function") {
     resetMatchWeaponState();
   } else {
@@ -358,22 +385,23 @@ function restartGame() {
   }
   generateTerrain();
 
-  const [count0, count1] = SQUAD_PRESETS[squadPreset];
-  const leftXs = getSpawnXs(0, count0);
-  const rightXs = getSpawnXs(1, count1);
+  const teamCount = getMatchTeamCount();
+  updateMatchBarUI();
+  const squadCounts = getMatchSquadCounts();
+  playerCount = teamCount;
+  cellDivisionUsed = Array.from({ length: teamCount }, () => false);
 
-  teams = [
-    leftXs.map((x, idx) => createGerm(0, idx, x)),
-    rightXs.map((x, idx) => createGerm(1, idx, x))
-  ];
-  germs = [...teams[0], ...teams[1]];
+  teams = [];
+  for (let teamId = 0; teamId < teamCount; teamId++) {
+    const squadCount = squadCounts[teamId] || 1;
+    const spawnXs = getTeamSpawnXs(teamId, teamCount, squadCount);
+    teams.push(spawnXs.map((x, idx) => createGerm(teamId, idx, x)));
+  }
+  germs = teams.flat();
 
-  teamCursors = [0, 0];
-  teamAmmo = [
-    WEAPONS.map((w) => w.startAmmo),
-    WEAPONS.map((w) => w.startAmmo)
-  ];
-  selectedWeapons = [0, 0];
+  teamCursors = Array.from({ length: teamCount }, () => 0);
+  teamAmmo = Array.from({ length: teamCount }, () => WEAPONS.map((w) => w.startAmmo));
+  selectedWeapons = Array.from({ length: teamCount }, () => 0);
 
   projectiles = [];
   particles = [];
@@ -396,7 +424,6 @@ function updatePauseUI() {
   pauseBtn.classList.toggle("paused", isPaused);
   pauseBtn.setAttribute("aria-pressed", String(isPaused));
   pauseBtn.setAttribute("aria-label", isPaused ? "Resume game" : "Pause game");
-  pauseLabel.textContent = isPaused ? "Resume" : "Pause";
   pauseOverlay.classList.toggle("visible", isPaused);
   pauseOverlay.setAttribute("aria-hidden", String(!isPaused));
   document.body.classList.toggle("is-paused", isPaused);
@@ -536,63 +563,158 @@ function renderTeamPips(container, squad) {
   }
 }
 
-function updateHUD() {
-  p1TeamLabel.textContent = getTeamDisplayName(0, false);
-  p2TeamLabel.textContent = getTeamDisplayName(1, false);
+const HUD_TEAM_PALETTES = [
+  { label: "#4ade80", light: "#bef264", mid: "#84cc16", dark: "#4d7c0f" },
+  { label: "#c084fc", light: "#e9d5ff", mid: "#c084fc", dark: "#6b21a8" },
+  { label: "#38bdf8", light: "#bae6fd", mid: "#38bdf8", dark: "#0369a1" },
+  { label: "#fb923c", light: "#fed7aa", mid: "#fb923c", dark: "#c2410c" },
+  { label: "#f87171", light: "#fecaca", mid: "#f87171", dark: "#b91c1c" }
+];
 
-  const hp0 = teams[0].reduce((sum, g) => sum + Math.max(0, Math.round(g.hp)), 0);
-  const max0 = teams[0].reduce((sum, g) => sum + g.maxHp, 0) || 1;
-  const hp1 = teams[1].reduce((sum, g) => sum + Math.max(0, Math.round(g.hp)), 0);
-  const max1 = teams[1].reduce((sum, g) => sum + g.maxHp, 0) || 1;
+function getHudTeamPalette(teamId) {
+  return HUD_TEAM_PALETTES[teamId % HUD_TEAM_PALETTES.length];
+}
 
-  p1HpText.textContent = `${hp0} HP`;
-  p1HpBar.style.width = `${(hp0 / max0) * 100}%`;
-  p2HpText.textContent = `${hp1} HP`;
-  p2HpBar.style.width = `${(hp1 / max1) * 100}%`;
+function getHudTeamName(teamId) {
+  return getTeamDisplayName(teamId, false);
+}
 
-  renderTeamPips(p1Pips, teams[0]);
-  renderTeamPips(p2Pips, teams[1]);
-
-  if (gameState === "GAME_OVER") {
-    turnBadge.textContent = "Match Over";
-    turnBadge.style.color = "#facc15";
-    turnBadge.style.borderColor = "rgba(250, 204, 21, 0.45)";
-  } else if (gameState === "RETREAT") {
-    turnBadge.textContent = "Take Cover!";
-    turnBadge.style.color = "#fb7185";
-    turnBadge.style.borderColor = "rgba(251, 113, 133, 0.55)";
-  } else if (gameState === "PROJECTILE" || gameState === "SETTLING") {
-    turnBadge.textContent = "Resolving...";
-    turnBadge.style.color = "#e2f1f8";
-    turnBadge.style.borderColor = "rgba(255, 255, 255, 0.2)";
-  } else if (gameState === "AI_THINKING") {
-    turnBadge.textContent = "AI Aiming...";
-    turnBadge.style.color = "#c084fc";
-    turnBadge.style.borderColor = "rgba(192, 132, 252, 0.5)";
-  } else if (activeTeam === 0) {
-    turnBadge.textContent =
-      teams[0].length > 1
-        ? `P1 #${activeGerm.slot + 1}'s Turn`
-        : "Player 1's Turn";
-    turnBadge.style.color = "#4ade80";
-    turnBadge.style.borderColor = "rgba(74, 222, 128, 0.45)";
-  } else {
-    turnBadge.textContent =
-      teams[1].length > 1
-        ? `P2 #${activeGerm.slot + 1}'s Turn`
-        : "Player 2's Turn";
-    turnBadge.style.color = "#c084fc";
-    turnBadge.style.borderColor = "rgba(192, 132, 252, 0.45)";
+function getHudTeamShortName(teamId) {
+  if (gameMode === "ai" && teamId > 0) {
+    return teamId === 1 ? "AI" : `AI${teamId}`;
   }
+  return `P${teamId + 1}`;
+}
+
+function createHudTeamCard(teamId) {
+  const squad = teams[teamId] || [];
+  const palette = getHudTeamPalette(teamId);
+  const hp = squad.reduce((sum, g) => sum + Math.max(0, Math.round(g.hp)), 0);
+  const maxHp = squad.reduce((sum, g) => sum + g.maxHp, 0) || 1;
+
+  const card = document.createElement("div");
+  card.className = "team-card";
+  card.dataset.team = String(teamId);
+  if (teamId === activeTeam) card.classList.add("is-active");
+  card.style.setProperty("--team-color", palette.label);
+  card.style.setProperty("--team-light", palette.light);
+  card.style.setProperty("--team-mid", palette.mid);
+  card.style.setProperty("--team-dark", palette.dark);
+
+  const head = document.createElement("div");
+  head.className = "team-card-head";
+
+  const label = document.createElement("span");
+  label.className = "team-label";
+  label.textContent = getHudTeamName(teamId);
+
+  const hpText = document.createElement("span");
+  hpText.className = "hp-text";
+  hpText.textContent = `${hp} HP`;
+
+  head.append(label, hpText);
+
+  const track = document.createElement("div");
+  track.className = "hp-track";
+
+  const fill = document.createElement("div");
+  fill.className = "hp-fill";
+  fill.style.width = `${(hp / maxHp) * 100}%`;
+  track.appendChild(fill);
+
+  if (teamId === activeTeam) {
+    const tag = document.createElement("span");
+    tag.className = "active-turn-tag";
+    tag.textContent = "Your Turn";
+    track.appendChild(tag);
+  }
+
+  const pips = document.createElement("div");
+  pips.className = "unit-pips";
+  renderTeamPips(pips, squad);
+
+  card.append(head, track, pips);
+  return card;
+}
+
+function positionHudWeaponDock() {
+  if (!hudWeaponDock) return;
+  const card = hudWeaponDock.parentElement;
+  const actions = document.getElementById("hud-right-actions");
+  if (!card || !actions || !hudEl || !hudEl.contains(card)) return;
+  const offset = actions.getBoundingClientRect().top - card.getBoundingClientRect().top;
+  if (Number.isFinite(offset)) {
+    hudWeaponDock.style.top = `${Math.max(0, Math.round(offset))}px`;
+  }
+}
+
+function updateHUD() {
+  if (!hudEl || !hudSideLeft || !hudSideRight || !hudCenterTeam) return;
+
+  const teamCount = teams.length;
+  const isOdd = teamCount % 2 === 1;
+  hudEl.dataset.teamCount = String(teamCount);
+  hudEl.dataset.teamParity = isOdd ? "odd" : "even";
+
+  hudSideLeft.innerHTML = "";
+  hudSideRight.innerHTML = "";
+  hudCenterTeam.innerHTML = "";
+
+  const mid = Math.floor(teamCount / 2);
+  const leftIds = [];
+  const rightIds = [];
+  let centerId = null;
+
+  if (isOdd) {
+    centerId = mid;
+    for (let i = 0; i < mid; i++) leftIds.push(i);
+    for (let i = mid + 1; i < teamCount; i++) rightIds.push(i);
+  } else {
+    for (let i = 0; i < mid; i++) leftIds.push(i);
+    for (let i = mid; i < teamCount; i++) rightIds.push(i);
+  }
+
+  for (const id of leftIds) {
+    hudSideLeft.appendChild(createHudTeamCard(id));
+  }
+  if (centerId !== null) {
+    hudCenterTeam.appendChild(createHudTeamCard(centerId));
+  }
+  for (const id of rightIds) {
+    hudSideRight.appendChild(createHudTeamCard(id));
+  }
+
+  const leftmostCard = hudSideLeft.firstElementChild;
+  if (hudWeaponDock) {
+    if (leftmostCard) {
+      leftmostCard.appendChild(hudWeaponDock);
+    } else {
+      hudEl.appendChild(hudWeaponDock);
+    }
+    positionHudWeaponDock();
+  }
+}
+
+function setTimerRingProgress(fraction) {
+  if (!timerProgressEl) return;
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+  timerProgressEl.style.strokeDasharray = "100";
+  timerProgressEl.style.strokeDashoffset = String(100 - clamped * 100);
 }
 
 function updateTimerHUD() {
   turnTimerWrap.classList.remove("warning", "urgent");
 
+  const palette = getHudTeamPalette(activeTeam);
+  turnTimerWrap.style.setProperty("--team-color", palette.label);
+  if (timerTeamLabel) timerTeamLabel.textContent = getHudTeamShortName(activeTeam);
+
   if (gameState === "RETREAT") {
     const soap = projectiles.find((p) => p.type === "soap");
     const fuseLeft = soap ? Math.ceil(Math.max(0, soap.fuse)) : 0;
+    const maxFuse = soap && soap.config && soap.config.fuseSeconds ? soap.config.fuseSeconds : 3;
     turnTimerEl.textContent = `${fuseLeft}s`;
+    setTimerRingProgress(soap ? Math.max(0, soap.fuse) / maxFuse : 0);
     turnTimerWrap.classList.add("urgent");
     return;
   }
@@ -601,24 +723,30 @@ function updateTimerHUD() {
     const bunny = projectiles.find((p) => p.type === "bunny");
     if (bunny) {
       const left = Math.ceil(Math.max(0, bunny.fuse));
+      const maxFuse = bunny.config && bunny.config.fuseSeconds ? bunny.config.fuseSeconds : 6;
       turnTimerEl.textContent = `${left}s`;
+      setTimerRingProgress(Math.max(0, bunny.fuse) / maxFuse);
       if (left <= 2) turnTimerWrap.classList.add("urgent");
       return;
     }
     if (activeDrill) {
       const left = Math.ceil(Math.max(0, activeDrill.timeLeft));
+      const maxTime = activeDrill.config && activeDrill.config.drillSeconds ? activeDrill.config.drillSeconds : 2.2;
       turnTimerEl.textContent = `${left}s`;
+      setTimerRingProgress(Math.max(0, activeDrill.timeLeft) / maxTime);
       return;
     }
   }
 
   if (gameState !== "AIMING" && gameState !== "CHARGING" && gameState !== "AI_THINKING") {
     turnTimerEl.textContent = "--";
+    setTimerRingProgress(0);
     return;
   }
 
   const displaySec = Math.ceil(Math.max(0, turnTimeLeft));
   turnTimerEl.textContent = `${displaySec}s`;
+  setTimerRingProgress(turnTimeLeft / TURN_TIME_LIMIT);
 
   if (displaySec <= 5) {
     turnTimerWrap.classList.add("urgent");
@@ -1135,6 +1263,7 @@ function updateTick(dt) {
     (gameState === "AIMING" || gameState === "CHARGING" || gameState === "AI_THINKING")
   ) {
     turnTimeLeft -= dt;
+    setTimerRingProgress(turnTimeLeft / TURN_TIME_LIMIT);
     const secNow = Math.ceil(Math.max(0, turnTimeLeft));
     if (secNow !== lastShownTimer) {
       lastShownTimer = secNow;
@@ -1343,24 +1472,24 @@ function updateTick(dt) {
     }
 
     if (settleTimer >= TURN_SWITCH_DELAY && !isDeathCamActive()) {
-      const team0Alive = teams[0].some((g) => g.alive);
-      const team1Alive = teams[1].some((g) => g.alive);
+      const aliveTeams = [];
+      for (let i = 0; i < teams.length; i++) {
+        if (teams[i] && teams[i].some((g) => g.alive)) aliveTeams.push(i);
+      }
 
-      if (!team0Alive || !team1Alive) {
+      if (aliveTeams.length <= 1) {
         closeInventory();
         resetWeaponState();
         cancelAutoCamera();
         targetZoom = MIN_ZOOM;
         gameState = "GAME_OVER";
-        if (!team0Alive && !team1Alive) {
+        if (aliveTeams.length === 0) {
           winnerText.textContent = "It's a Draw!";
           winnerText.style.color = "#facc15";
-        } else if (team0Alive) {
-          winnerText.textContent = `${getTeamDisplayName(0, false)} Wins!`;
-          winnerText.style.color = "#4ade80";
         } else {
-          winnerText.textContent = `${getTeamDisplayName(1, false)} Wins!`;
-          winnerText.style.color = "#c084fc";
+          const winnerId = aliveTeams[0];
+          winnerText.textContent = `${getTeamDisplayName(winnerId, false)} Wins!`;
+          winnerText.style.color = getHudTeamPalette(winnerId).label;
         }
         gameOverOverlay.classList.add("visible");
         updateHUD();
@@ -1369,7 +1498,7 @@ function updateTick(dt) {
         updatePauseUI();
         updateCursorLock();
       } else {
-        beginTurn(1 - activeTeam);
+        beginTurn(getNextAliveTeam(activeTeam));
       }
     }
   }
@@ -1633,8 +1762,8 @@ function drawZoomBadge() {
 
   if (camMode === "auto") {
     const tag =
-      activeGerm && teams[activeTeam].length > 1
-        ? `${activeTeam === 0 ? "P1" : gameMode === "ai" ? "AI" : "P2"} #${activeGerm.slot + 1}`
+      activeGerm && teams[activeTeam] && teams[activeTeam].length > 1
+        ? `${getHudTeamShortName(activeTeam)} #${activeGerm.slot + 1}`
         : getTeamDisplayName(activeTeam, true);
     hint = autoCamPhase === "overview" ? "Overview" : `Focusing ${tag}`;
   } else if (camMode === "manual") {
@@ -1671,35 +1800,16 @@ function drawZoomBadge() {
 
 function drawWindsock() {
   const cx = VIEW_W / 2;
-  const cardW = 240;
-  const cardH = 104;
-  const cardX = cx - cardW / 2;
-  const cardY = 12;
 
   ctx.save();
 
-  drawRoundRectPath(ctx, cardX, cardY, cardW, cardH, 4);
-  ctx.fillStyle = "rgba(29, 36, 43, 0.9)";
-  ctx.fill();
-  ctx.strokeStyle = "#52606d";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const mastTopY = 66;
+  const mastBottomY = 116;
 
-  const rivets = [
-    [cardX + 8, cardY + 8],
-    [cardX + cardW - 8, cardY + 8],
-    [cardX + 8, cardY + cardH - 8],
-    [cardX + cardW - 8, cardY + cardH - 8]
-  ];
-  ctx.fillStyle = "#708090";
-  for (const [rx, ry] of rivets) {
-    ctx.beginPath();
-    ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const mastTopY = 28;
-  const mastBottomY = 78;
+  // Scale the windsock another 20% larger while keeping it inside the canvas.
+  ctx.translate(cx, mastBottomY);
+  ctx.scale(2.016, 2.016);
+  ctx.translate(-cx, -mastBottomY);
 
   ctx.strokeStyle = "#64748b";
   ctx.lineWidth = 4;
@@ -1791,10 +1901,17 @@ function drawWindsock() {
   ctx.lineTo(rings[0].botX, rings[0].botY);
   ctx.stroke();
 
-  const labelY = cardY + cardH - 13;
-  ctx.font = "800 14.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  ctx.restore();
+  ctx.save();
+
+  const labelY = 158;
+  ctx.font = "800 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 2;
   if (strengthInt === 0) {
     ctx.fillStyle = "#cbd5e1";
     ctx.fillText("CALM", cx, labelY);
@@ -2402,6 +2519,8 @@ window.addEventListener("mouseup", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (document.body.classList.contains("menu-open")) return;
+  if (document.body.classList.contains("leave-confirm-open")) return;
+  if (document.body.classList.contains("controls-open")) return;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(e.code)) {
     e.preventDefault();
   }
@@ -2512,37 +2631,19 @@ inventoryOverlay.addEventListener("click", (e) => {
 });
 
 function updateDifficultyUI() {
-  const settings = AI_DIFFICULTIES[aiDifficulty] || AI_DIFFICULTIES[2];
-  difficultySlider.value = String(aiDifficulty);
-  difficultyLabel.textContent = settings.label;
-  const isAI = gameMode === "ai";
-  difficultyGroup.classList.toggle("disabled", !isAI);
-  difficultySlider.disabled = !isAI;
+  aiDifficulty = Math.max(1, Math.min(4, Number(aiDifficulty) || 2));
+  if (typeof window.refreshMatchSettingsUI === "function") {
+    window.refreshMatchSettingsUI();
+  }
 }
 
-difficultySlider.addEventListener("input", () => {
-  aiDifficulty = Number(difficultySlider.value);
-  updateDifficultyUI();
-});
+function updateMatchBarUI() {
+  normalizeSquadPresetForPlayers();
+  if (typeof window.refreshMatchSettingsUI === "function") {
+    window.refreshMatchSettingsUI();
+  }
+}
 
-modeButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    gameMode = btn.dataset.mode;
-    modeButtons.forEach((b) => b.classList.toggle("active", b === btn));
-    updateDifficultyUI();
-    restartGame();
-  });
-});
-
-squadButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    squadPreset = btn.dataset.squad;
-    squadButtons.forEach((b) => b.classList.toggle("active", b === btn));
-    restartGame();
-  });
-});
-
-newMatchBtn.addEventListener("click", restartGame);
 restartBtn.addEventListener("click", restartGame);
 
 const menuFullscreenBtn = document.getElementById("menu-fullscreen-btn");
@@ -2570,6 +2671,7 @@ function fitGameCanvas() {
   if (!document.body.classList.contains("is-fullscreen")) {
     canvas.style.width = "";
     canvas.style.height = "";
+    positionHudWeaponDock();
     return;
   }
   const stage = canvas.parentElement;
@@ -2585,6 +2687,7 @@ function fitGameCanvas() {
   }
   canvas.style.width = `${Math.floor(w)}px`;
   canvas.style.height = `${Math.floor(h)}px`;
+  positionHudWeaponDock();
 }
 
 async function lockLandscape() {
@@ -2657,7 +2760,6 @@ async function toggleFullscreen() {
 function syncFullscreenUI() {
   const active = isFullscreenActive();
   document.body.classList.toggle("is-fullscreen", active);
-  fullscreenLabel.textContent = active ? "Exit Fullscreen" : "Fullscreen";
   if (menuFullscreenLabel) {
     menuFullscreenLabel.textContent = active ? "Exit Fullscreen" : "Fullscreen";
   }

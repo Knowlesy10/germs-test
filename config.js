@@ -32,24 +32,26 @@ const TURN_TIME_LIMIT = 25;
 const TURN_SWITCH_DELAY = 1.5;
 const MAX_SETTLE_TIMEOUT = 5.0;
 
-// [Team 0 count (Green), Team 1 count (Purple / AI)]
+// One squad size per team, in team order (supports 2-5 players)
 const SQUAD_PRESETS = {
-  "3v3": [3, 3],
-  "1v3": [1, 3],
-  "1v1": [1, 1]
+  "1each": [1, 1, 1, 1, 1],
+  "2each": [2, 2, 2, 2, 2],
+  "3each": [3, 3, 3, 3, 3]
 };
 
 const TEAM_COLORS = [
-  { body: "#84cc16", dark: "#4d7c0f", label: "Player 1" },
-  { body: "#c084fc", dark: "#6b21a8", label: "Player 2" }
+  { body: "#84cc16", dark: "#4d7c0f", label: "Player 1", colorName: "Green" },
+  { body: "#c084fc", dark: "#6b21a8", label: "Player 2", colorName: "Purple" },
+  { body: "#38bdf8", dark: "#0369a1", label: "Player 3", colorName: "Blue" },
+  { body: "#fb923c", dark: "#c2410c", label: "Player 4", colorName: "Orange" },
+  { body: "#f87171", dark: "#b91c1c", label: "Player 5", colorName: "Red" }
 ];
 
 
-// AI difficulty tiers (1 = Easy .. 5 = Sniper)
+// AI difficulty tiers (1 = Easy .. 4 = Sniper)
 const AI_DIFFICULTIES = {
   1: { label: "Easy",   angleSpread: 0.26,  powerSpread: 0.34,  scoreNoise: 95, specialChance: 0.20 },
   2: { label: "Normal", angleSpread: 0.16,  powerSpread: 0.20,  scoreNoise: 45, specialChance: 0.55 },
   3: { label: "Hard",   angleSpread: 0.10,  powerSpread: 0.13,  scoreNoise: 18, specialChance: 0.85 },
-  4: { label: "Expert", angleSpread: 0.055, powerSpread: 0.08,  scoreNoise: 5,  specialChance: 1.0  },
-  5: { label: "Sniper", angleSpread: 0.015, powerSpread: 0.025, scoreNoise: 0,  specialChance: 1.0  }
+  4: { label: "Sniper", angleSpread: 0.015, powerSpread: 0.025, scoreNoise: 0,  specialChance: 1.0  }
 };

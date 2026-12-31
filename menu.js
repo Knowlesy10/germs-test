@@ -3,12 +3,13 @@
   if (!menuEl) return;
 
   const modeOptions = Array.from(menuEl.querySelectorAll("[data-menu-mode]"));
+  const playerOptions = Array.from(menuEl.querySelectorAll("[data-menu-players]"));
   const squadOptions = Array.from(menuEl.querySelectorAll("[data-menu-squad]"));
   const mapOptions = Array.from(menuEl.querySelectorAll("[data-menu-map]"));
-  const difficultySection = document.getElementById("mm-difficulty-section");
-  const difficultySlider = document.getElementById("menu-difficulty-slider");
-  const difficultyLabel = document.getElementById("menu-difficulty-label");
-  const difficultyHelp = document.getElementById("menu-difficulty-help");
+  const difficultyOptions = Array.from(menuEl.querySelectorAll("[data-menu-difficulty]"));
+  const difficultyPanel = document.getElementById("mm-difficulty-panel");
+  const contextHeading = document.getElementById("mm-context-heading");
+  const contextSub = document.getElementById("mm-context-sub");
   const startBtn = document.getElementById("menu-start-btn");
   const creditsBtn = document.getElementById("menu-credits-btn");
   const submodal = document.getElementById("menu-submodal");
@@ -18,18 +19,13 @@
   const submodalBack = document.getElementById("menu-submodal-back");
   const openMenuBtn = document.getElementById("open-menu-btn");
   const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
-  const topDifficultySlider = document.getElementById("difficulty-slider");
-
-  const DIFFICULTY_HELP = {
-    1: "Forgiving bot aim & movement",
-    2: "Standard bot aim & movement",
-    3: "Sharper bot aim & movement",
-    4: "Precise bot aim & movement",
-    5: "Near-perfect bot aim & movement"
-  };
+  const leaveConfirmOverlay = document.getElementById("leave-confirm-overlay");
+  const leaveConfirmResumeBtn = document.getElementById("leave-confirm-resume-btn");
+  const leaveConfirmLeaveBtn = document.getElementById("leave-confirm-leave-btn");
 
   let menuOpen = false;
   let activeSubpanel = null;
+  let leaveConfirmOpen = false;
 
   function playMenuSound(kind) {
     if (window.GameAudio && typeof window.GameAudio.playUISound === "function") {
@@ -49,16 +45,46 @@
     });
   }
 
-  function syncSquadUI() {
-    const squad = typeof squadPreset === "string" ? squadPreset : "3v3";
-    squadOptions.forEach((btn) => {
-      const active = btn.dataset.menuSquad === squad;
+  function syncPlayersUI() {
+    const count = typeof getMatchTeamCount === "function" ? getMatchTeamCount() : 2;
+    const isAI = gameMode === "ai";
+    if (contextHeading) {
+      contextHeading.textContent = isAI ? "Opponents" : "Players";
+    }
+    if (contextSub) {
+      contextSub.textContent = isAI
+        ? "Choose number of AI opponents"
+        : "Choose number of local players";
+    }
+    playerOptions.forEach((btn) => {
+      const n = Number(btn.dataset.menuPlayers);
+      const active = n === count;
+      btn.textContent = isAI ? `1 vs ${n - 1} AI` : `${n} Players`;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
-    document.querySelectorAll(".squad-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.squad === squad);
+    document.querySelectorAll(".player-btn").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.players) === count);
     });
+  }
+
+  function syncSquadUI() {
+    if (typeof normalizeSquadPresetForPlayers === "function") {
+      normalizeSquadPresetForPlayers();
+    }
+    squadOptions.forEach((btn) => {
+      const active = btn.dataset.menuSquad === squadPreset;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    if (typeof updateMatchBarUI === "function") {
+      updateMatchBarUI();
+    } else {
+      document.querySelectorAll(".squad-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.squad === squadPreset);
+      });
+    }
   }
 
   function syncMapUI() {
@@ -74,16 +100,19 @@
   }
 
   function syncDifficultyUI() {
-    const value = Math.max(1, Math.min(5, Number(aiDifficulty) || 2));
-    const info = AI_DIFFICULTIES[value] || AI_DIFFICULTIES[2];
+    const value = Math.max(1, Math.min(4, Number(aiDifficulty) || 2));
     const enabled = gameMode === "ai";
+    aiDifficulty = value;
 
-    difficultySlider.value = String(value);
-    difficultySlider.disabled = !enabled;
-    difficultySlider.setAttribute("aria-valuetext", info.label);
-    difficultyLabel.textContent = info.label.toUpperCase();
-    difficultyHelp.textContent = DIFFICULTY_HELP[value] || DIFFICULTY_HELP[2];
-    difficultySection.classList.toggle("is-disabled", !enabled);
+    difficultyOptions.forEach((btn) => {
+      const active = Number(btn.dataset.menuDifficulty) === value;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+      btn.disabled = !enabled;
+    });
+    if (difficultyPanel) {
+      difficultyPanel.classList.toggle("is-disabled", !enabled);
+    }
 
     if (typeof updateDifficultyUI === "function") {
       updateDifficultyUI();
@@ -92,6 +121,7 @@
 
   function syncAllUI() {
     syncModeUI();
+    syncPlayersUI();
     syncSquadUI();
     syncMapUI();
     syncDifficultyUI();
@@ -115,8 +145,8 @@
         <p class="mm-submodal-lead">GERMS &mdash; Turn-Based Bio-Artillery <span>v1.2.0</span></p>
         <p>An in-browser artillery duel built with HTML5 Canvas. Pick a mode, squad, map and bot difficulty from the main menu, then trade shots across a destructible arena.</p>
         <ul>
-          <li>Mode, squad and map selection: Main Menu</li>
-          <li>AI difficulty: Main Menu or the in-match top bar</li>
+          <li>Mode, opponents, squad and map: Main Menu or in-match Match Settings</li>
+          <li>AI difficulty: Main Menu or in-match Match Settings</li>
           <li>Pause: P or the Pause button (indefinite in local and vs. AI)</li>
           <li>Inventory: Tab or the Inventory button</li>
         </ul>
@@ -124,10 +154,10 @@
       `;
     } else {
       activeSubpanel = "room";
-      submodalTitle.textContent = "Create a Room";
+      submodalTitle.textContent = "Online Play";
       submodalBody.innerHTML = `
         <p class="mm-submodal-lead">Online multiplayer is not ready yet.</p>
-        <p>Room hosting and joining will arrive in a future update. Local 2 Player and Vs. AI are ready to play right now.</p>
+        <p>Matchmaking will arrive in a future update. Local 2&ndash;5 Player and Vs. AI are ready to play right now.</p>
       `;
     }
     submodal.classList.add("visible");
@@ -135,7 +165,51 @@
     submodalBack.focus({ preventScroll: true });
   }
 
+  function isMatchInProgress() {
+    return typeof gameState !== "undefined" && gameState !== "GAME_OVER";
+  }
+
+  function openLeaveConfirm() {
+    if (leaveConfirmOpen || !leaveConfirmOverlay) return;
+    leaveConfirmOpen = true;
+    document.body.classList.add("leave-confirm-open");
+    leaveConfirmOverlay.classList.add("visible");
+    leaveConfirmOverlay.setAttribute("aria-hidden", "false");
+    if (typeof setPaused === "function") {
+      setPaused(true);
+    }
+    playMenuSound("click");
+    if (leaveConfirmResumeBtn) {
+      leaveConfirmResumeBtn.focus({ preventScroll: true });
+    }
+  }
+
+  function closeLeaveConfirm(options = {}) {
+    if (!leaveConfirmOpen) return;
+    const resume = options.resume !== false;
+    leaveConfirmOpen = false;
+    document.body.classList.remove("leave-confirm-open");
+    if (leaveConfirmOverlay) {
+      leaveConfirmOverlay.classList.remove("visible");
+      leaveConfirmOverlay.setAttribute("aria-hidden", "true");
+    }
+    if (resume && typeof setPaused === "function") {
+      setPaused(false);
+    }
+    if (openMenuBtn) {
+      openMenuBtn.focus({ preventScroll: true });
+    }
+  }
+
+  function leaveMatch() {
+    closeLeaveConfirm({ resume: false });
+    openMainMenu();
+  }
+
   function openMainMenu() {
+    if (typeof window.closeMatchSettings === "function") {
+      window.closeMatchSettings({ restorePause: false });
+    }
     menuOpen = true;
     activeSubpanel = null;
     submodal.classList.remove("visible");
@@ -161,17 +235,19 @@
   }
 
   function startMatchFromMenu() {
-    if (gameMode === "multiplayer") {
-      openSubpanel("room");
-      return;
-    }
     if (gameMode !== "ai" && gameMode !== "local") {
       gameMode = "ai";
     }
-    if (typeof SQUAD_PRESETS === "undefined" || !SQUAD_PRESETS[squadPreset]) {
-      squadPreset = "3v3";
+    if (typeof getMatchTeamCount === "function") {
+      playerCount = getMatchTeamCount();
     }
-    aiDifficulty = Math.max(1, Math.min(5, Number(aiDifficulty) || 2));
+    if (typeof normalizeSquadPresetForPlayers === "function") {
+      normalizeSquadPresetForPlayers();
+    }
+    if (typeof SQUAD_PRESETS === "undefined" || !SQUAD_PRESETS[squadPreset]) {
+      squadPreset = "3each";
+    }
+    aiDifficulty = Math.max(1, Math.min(4, Number(aiDifficulty) || 2));
     syncAllUI();
     if (typeof restartGame === "function") {
       restartGame();
@@ -183,7 +259,20 @@
     btn.addEventListener("click", () => {
       gameMode = btn.dataset.menuMode;
       syncModeUI();
+      syncPlayersUI();
       syncDifficultyUI();
+      playMenuSound("select");
+    });
+  });
+
+  playerOptions.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playerCount = Number(btn.dataset.menuPlayers) || 2;
+      if (typeof normalizeSquadPresetForPlayers === "function") {
+        normalizeSquadPresetForPlayers();
+      }
+      syncPlayersUI();
+      syncSquadUI();
       playMenuSound("select");
     });
   });
@@ -192,6 +281,15 @@
     btn.addEventListener("click", () => {
       squadPreset = btn.dataset.menuSquad;
       syncSquadUI();
+      playMenuSound("select");
+    });
+  });
+
+  difficultyOptions.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      aiDifficulty = Math.max(1, Math.min(4, Number(btn.dataset.menuDifficulty) || 2));
+      syncDifficultyUI();
       playMenuSound("select");
     });
   });
@@ -206,17 +304,6 @@
     });
   });
 
-  difficultySlider.addEventListener("input", () => {
-    aiDifficulty = Math.max(1, Math.min(5, Number(difficultySlider.value) || 2));
-    syncDifficultyUI();
-  });
-
-  if (topDifficultySlider) {
-    topDifficultySlider.addEventListener("input", () => {
-      if (menuOpen) syncDifficultyUI();
-    });
-  }
-
   startBtn.addEventListener("click", startMatchFromMenu);
   creditsBtn.addEventListener("click", () => openSubpanel("credits"));
   submodalClose.addEventListener("click", closeSubpanel);
@@ -226,13 +313,46 @@
   });
 
   if (openMenuBtn) {
-    openMenuBtn.addEventListener("click", openMainMenu);
+    openMenuBtn.addEventListener("click", () => {
+      if (isMatchInProgress()) {
+        openLeaveConfirm();
+      } else {
+        openMainMenu();
+      }
+    });
   }
   if (gameoverMenuBtn) {
     gameoverMenuBtn.addEventListener("click", openMainMenu);
   }
+  if (leaveConfirmResumeBtn) {
+    leaveConfirmResumeBtn.addEventListener("click", () => {
+      playMenuSound("click");
+      closeLeaveConfirm();
+    });
+  }
+  if (leaveConfirmLeaveBtn) {
+    leaveConfirmLeaveBtn.addEventListener("click", () => {
+      playMenuSound("click");
+      leaveMatch();
+    });
+  }
+  if (leaveConfirmOverlay) {
+    leaveConfirmOverlay.addEventListener("click", (e) => {
+      if (e.target === leaveConfirmOverlay) {
+        closeLeaveConfirm();
+      }
+    });
+  }
 
   window.addEventListener("keydown", (e) => {
+    if (leaveConfirmOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeLeaveConfirm();
+      }
+      return;
+    }
     if (!menuOpen) return;
 
     if (e.key === "Escape") {
