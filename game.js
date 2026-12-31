@@ -67,6 +67,7 @@ let teamCursors = [0, 0];
 let teamAmmo = [[], []];
 let selectedWeapons = [0, 0];
 let isInventoryOpen = false;
+let cellDivisionUsed = [false, false];
 
 let projectiles = [];
 let particles = [];
@@ -248,6 +249,53 @@ function rollWind(isIntro = false) {
   }
 }
 
+function findCellDivisionSpawnX(germ) {
+  const offsets = [48, -48, 84, -84, 120, -120];
+  for (const off of offsets) {
+    const candidateX = Math.max(GERM_RADIUS + 16, Math.min(WIDTH - GERM_RADIUS - 16, germ.x + off));
+    const surfaceY = findSurfaceY(candidateX);
+    const candidateY = surfaceY - GERM_RADIUS - 1;
+    if (candidateY < WATER_Y - 24 && !isSolid(candidateX, candidateY)) {
+      const crowded = germs.some(
+        (g) => g.alive && Math.hypot(g.x - candidateX, g.y - candidateY) < GERM_RADIUS * 2.2
+      );
+      if (!crowded) return candidateX;
+    }
+  }
+  return null;
+}
+
+function tryTriggerCellDivision(teamId, germ) {
+  if (!germ || !germ.alive) return false;
+  if (cellDivisionUsed[teamId]) return false;
+  if (germ.hp >= germ.maxHp * 0.2) return false;
+
+  const spawnX = findCellDivisionSpawnX(germ);
+  if (spawnX == null) return false;
+
+  const squad = teams[teamId];
+  const clone = createGerm(teamId, squad.length, spawnX);
+  clone.hp = clone.maxHp;
+  clone.facing = germ.facing;
+  clone.aimAngle = germ.aimAngle;
+
+  squad.push(clone);
+  germs.push(clone);
+  cellDivisionUsed[teamId] = true;
+
+  spawnAcidBurst(clone.x, clone.y, germ.bodyColor, 14);
+  floatingTexts.push({
+    x: clone.x,
+    y: clone.y - GERM_RADIUS - 28,
+    text: "CELL DIVISION!",
+    color: "#86efac",
+    life: 1.4,
+    maxLife: 1.4
+  });
+
+  return true;
+}
+
 function beginTurn(teamId, isIntro = false) {
   const next = pickNextAliveGerm(teamId);
   if (!next) return;
@@ -256,8 +304,9 @@ function beginTurn(teamId, isIntro = false) {
   resetWeaponState();
   activeTeam = teamId;
   activeGerm = next;
-  lastFocusX = next.x;
-  lastFocusY = next.y - 48;
+  tryTriggerCellDivision(teamId, activeGerm);
+  lastFocusX = activeGerm.x;
+  lastFocusY = activeGerm.y - 48;
   startAutoTurnCamera(isIntro);
   ensureValidWeaponSelected();
   rollWind(isIntro);
@@ -297,7 +346,15 @@ function beginTurn(teamId, isIntro = false) {
 function restartGame() {
   isPaused = false;
   closeInventory();
-  resetWeaponState();
+  cellDivisionUsed = [false, false];
+  if (typeof resetMatchWeaponState === "function") {
+    resetMatchWeaponState();
+  } else {
+    resetWeaponState();
+    if (typeof bioGelPads !== "undefined") {
+      bioGelPads.length = 0;
+    }
+  }
   generateTerrain();
 
   const [count0, count1] = SQUAD_PRESETS[squadPreset];
@@ -327,9 +384,6 @@ function restartGame() {
   shakeStrength = 0;
   deathCamTimer = 0;
   aiMove = null;
-  if (typeof bioGelPads !== "undefined") {
-    bioGelPads.length = 0;
-  }
 
   gameOverOverlay.classList.remove("visible");
   beginTurn(0, true);
@@ -601,6 +655,14 @@ function toggleInventory() {
   }
 }
 
+function isWeaponSelectable(weapon, teamId, ammoCount) {
+  if (!weapon || ammoCount <= 0) return false;
+  if (typeof isWeaponBlockedForTeam === "function" && isWeaponBlockedForTeam(weapon, teamId)) {
+    return false;
+  }
+  return true;
+}
+
 function renderInventoryGrid() {
   const ammoPool = teamAmmo[activeTeam];
   const chosen = selectedWeapons[activeTeam];
@@ -608,6 +670,8 @@ function renderInventoryGrid() {
 
   for (const weapon of WEAPONS) {
     const count = ammoPool[weapon.id];
+    const blocked =
+      typeof isWeaponBlockedForTeam === "function" && isWeaponBlockedForTeam(weapon, activeTeam);
     const desc = weapon.desc || `Max ${weapon.maxDamage} DMG`;
     const svg =
       weapon.svg ||
@@ -617,12 +681,12 @@ function renderInventoryGrid() {
     tile.type = "button";
     tile.className = "inv-tile";
     tile.style.setProperty("--tile-accent", weapon.projColor);
-    tile.disabled = count <= 0;
-    if (weapon.id === chosen && count > 0) {
+    tile.disabled = !isWeaponSelectable(weapon, activeTeam, count);
+    if (weapon.id === chosen && !tile.disabled) {
       tile.classList.add("active");
     }
 
-    const ammoText = count === Infinity ? "&infin;" : String(count);
+    const ammoText = blocked ? "USED" : count === Infinity ? "&infin;" : String(count);
     tile.setAttribute("aria-label", `${weapon.name} — ${desc}`);
     tile.innerHTML = `
       <div class="inv-icon">${svg}</div>
@@ -641,7 +705,8 @@ function renderInventoryGrid() {
 
 function selectWeapon(index) {
   if (isPaused || gameState !== "AIMING" || isCurrentTurnAI() || shotsRemaining > 0) return;
-  if (!WEAPONS[index] || teamAmmo[activeTeam][index] <= 0) return;
+  const weapon = WEAPONS[index];
+  if (!isWeaponSelectable(weapon, activeTeam, teamAmmo[activeTeam][index])) return;
 
   selectedWeapons[activeTeam] = index;
   updateWeaponBar();
@@ -651,7 +716,7 @@ function selectWeapon(index) {
 function ensureValidWeaponSelected() {
   if (shotsRemaining > 0) return;
   const chosen = selectedWeapons[activeTeam];
-  if (teamAmmo[activeTeam][chosen] <= 0) {
+  if (!isWeaponSelectable(WEAPONS[chosen], activeTeam, teamAmmo[activeTeam][chosen])) {
     selectedWeapons[activeTeam] = 0;
   }
 }
@@ -689,7 +754,21 @@ function addCameraShake(duration, strength = 1) {
   }
 }
 
+function getExplosionSoundName(config) {
+  if (!config) return null;
+  if (config.name) return config.name;
+  if (typeof MINI_SPORE_CONFIG !== "undefined" && config === MINI_SPORE_CONFIG) return "Spore Cluster";
+  if (typeof MEGA_SPORE_CONFIG !== "undefined" && config === MEGA_SPORE_CONFIG) return "Mega-Sneeze Finisher";
+  if (typeof SLIME_DROP_CONFIG !== "undefined" && config === SLIME_DROP_CONFIG) return "Slime Splatter";
+  return null;
+}
+
 function explode(x, y, config, directHitGerm = null) {
+  const explosionSound = getExplosionSoundName(config);
+  if (explosionSound && typeof window.playWeaponSound === "function") {
+    window.playWeaponSound(explosionSound, "explode");
+  }
+
   lastFocusX = x;
   lastFocusY = y;
   if (config.craterRadius > 0) {
@@ -1194,7 +1273,12 @@ function updateTick(dt) {
         keys.right = false;
 
         const hasLiveAction =
-          projectiles.length > 0 || activeStrikes.length > 0 || activeDrill != null;
+          projectiles.length > 0 ||
+          activeStrikes.length > 0 ||
+          activeDrill != null ||
+          (typeof lancePaused !== "undefined" && lancePaused) ||
+          (typeof activeRetreatMine !== "undefined" && activeRetreatMine != null) ||
+          (typeof activeShift !== "undefined" && activeShift != null);
 
         if (!hasLiveAction) {
           shotsRemaining = 0;
@@ -1230,8 +1314,18 @@ function updateTick(dt) {
   }
 
   // Projectiles & airstrikes update (delegated to weapons.js)
-  if (gameState === "PROJECTILE" || gameState === "RETREAT") {
+  if (
+    gameState === "PROJECTILE" ||
+    gameState === "RETREAT" ||
+    (typeof lancePaused !== "undefined" && lancePaused) ||
+    (typeof activeRetreatMine !== "undefined" && activeRetreatMine != null)
+  ) {
     updateProjectiles(dt);
+  }
+
+  // Persistent hazards (Bleach Puddles & Sanitizer Mist) tick every frame
+  if (typeof updateHazards === "function") {
+    updateHazards(dt);
   }
 
   // Wait for physics to settle, then check win condition or advance turn
@@ -1295,6 +1389,11 @@ function updateTick(dt) {
       p.vy += GRAVITY * 0.75;
       p.x += p.vx;
       p.y += p.vy;
+    } else if (p.type === "shard") {
+      p.vy += GRAVITY * 0.85;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot = (p.rot || 0) + (p.vRot || 0.2);
     } else if (p.type === "puff") {
       const dragF = Math.pow(p.drag, dt * 60);
       p.vx *= dragF;
@@ -1422,6 +1521,19 @@ function render() {
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+    } else if (p.type === "shard") {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -p.r);
+      ctx.lineTo(p.r * 0.85, p.r * 0.65);
+      ctx.lineTo(-p.r * 0.75, p.r * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     } else if (p.type === "puff") {
       ctx.fillStyle = p.color;
       ctx.globalAlpha = alpha * p.alpha * 0.55;
@@ -1555,7 +1667,6 @@ function drawZoomBadge() {
   ctx.fillText(label, x + 14, y + boxH / 2 + 0.5);
   ctx.restore();
 }
-
 
 function drawWindsock() {
   const cx = VIEW_W / 2;
@@ -1696,7 +1807,6 @@ function drawWindsock() {
 
   ctx.restore();
 }
-
 
 function findNearestEnemy(germ) {
   let best = null;
@@ -2368,7 +2478,11 @@ window.addEventListener("keyup", (e) => {
   if (e.code === "Space" && isCharging && gameState === "CHARGING" && !isCurrentTurnAI()) {
     fireProjectile();
   }
+  if (e.code === "Space" && typeof pauseSolventLance === "function" && gameState === "PROJECTILE") {
+    pauseSolventLance();
+  }
 });
+
 
 window.addEventListener("blur", () => {
   keys.left = false;
@@ -2424,24 +2538,87 @@ squadButtons.forEach((btn) => {
 newMatchBtn.addEventListener("click", restartGame);
 restartBtn.addEventListener("click", restartGame);
 
+const menuFullscreenBtn = document.getElementById("menu-fullscreen-btn");
+const menuFullscreenLabel = document.getElementById("menu-fullscreen-label");
+
+function isTouchCapable() {
+  return (
+    "ontouchstart" in window ||
+    navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+  );
+}
+
 function isFullscreenActive() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
 
-function toggleFullscreen() {
+function fitGameCanvas() {
+  if (!document.body.classList.contains("is-fullscreen")) {
+    canvas.style.width = "";
+    canvas.style.height = "";
+    return;
+  }
+  const stage = canvas.parentElement;
+  if (!stage) return;
+  const rect = stage.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const ratio = VIEW_W / VIEW_H;
+  let w = rect.width;
+  let h = w / ratio;
+  if (h > rect.height) {
+    h = rect.height;
+    w = h * ratio;
+  }
+  canvas.style.width = `${Math.floor(w)}px`;
+  canvas.style.height = `${Math.floor(h)}px`;
+}
+
+async function lockLandscape() {
+  if (!isTouchCapable()) return;
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      await screen.orientation.lock("landscape");
+    }
+  } catch (_) {}
+}
+
+function unlockLandscape() {
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === "function") {
+      screen.orientation.unlock();
+    }
+  } catch (_) {}
+}
+
+async function enterFullscreenLandscape() {
+  const el = document.documentElement;
+  try {
+    if (!isFullscreenActive()) {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    }
+  } catch (_) {}
+  await lockLandscape();
+  syncFullscreenUI();
+}
+
+async function toggleFullscreen() {
   if (isFullscreenActive()) {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-    }
+    unlockLandscape();
+    try {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+    syncFullscreenUI();
   } else {
-    const el = document.documentElement;
-    if (el.requestFullscreen) {
-      el.requestFullscreen();
-    } else if (el.webkitRequestFullscreen) {
-      el.webkitRequestFullscreen();
-    }
+    await enterFullscreenLandscape();
   }
 }
 
@@ -2449,11 +2626,413 @@ function syncFullscreenUI() {
   const active = isFullscreenActive();
   document.body.classList.toggle("is-fullscreen", active);
   fullscreenLabel.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+  if (menuFullscreenLabel) {
+    menuFullscreenLabel.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+  }
+  fitGameCanvas();
+  requestAnimationFrame(fitGameCanvas);
 }
 
 fullscreenBtn.addEventListener("click", toggleFullscreen);
+if (menuFullscreenBtn) {
+  menuFullscreenBtn.addEventListener("click", toggleFullscreen);
+}
 document.addEventListener("fullscreenchange", syncFullscreenUI);
 document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+window.addEventListener("resize", fitGameCanvas);
+window.addEventListener("orientationchange", () => {
+  setTimeout(() => {
+    fitGameCanvas();
+    syncRotateOverlay();
+  }, 120);
+});
+
+// =============================================================================
+// MOBILE TOUCH CONTROLS (Aim, Fire, Zoom, One/Two-Finger Camera Pan)
+// =============================================================================
+const touchDevice = isTouchCapable();
+if (touchDevice) {
+  document.body.classList.add("touch-device");
+}
+
+const mcHint = document.getElementById("mc-hint");
+const mcLeftBtn = document.getElementById("mc-left-btn");
+const mcRightBtn = document.getElementById("mc-right-btn");
+const mcJumpBtn = document.getElementById("mc-jump-btn");
+const mcShootBtn = document.getElementById("mc-shoot-btn");
+const mcZoomOutBtn = document.getElementById("mc-zoom-out-btn");
+const mcZoomInBtn = document.getElementById("mc-zoom-in-btn");
+const mcZoomFitBtn = document.getElementById("mc-zoom-fit-btn");
+const mcPanBtn = document.getElementById("mc-pan-btn");
+
+let touchPanMode = false;
+let touchPanLast = null;
+let touchGesture = null;
+const activeTouches = new Map();
+
+function syncRotateOverlay() {
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  document.body.classList.toggle("rotate-needed", touchDevice && portrait);
+}
+
+function clientToCanvasPoint(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left) * (VIEW_W / rect.width),
+    y: (clientY - rect.top) * (VIEW_H / rect.height)
+  };
+}
+
+function setMouseFromClient(clientX, clientY) {
+  const p = clientToCanvasPoint(clientX, clientY);
+  mouseCanvasX = p.x;
+  mouseCanvasY = p.y;
+  syncWorldMouse();
+}
+
+function panCameraByCanvasDelta(dxCanvas, dyCanvas) {
+  const clamped = clampCamera(
+    targetCamX - dxCanvas / camZoom,
+    targetCamY - dyCanvas / camZoom,
+    targetZoom
+  );
+  targetCamX = clamped.x;
+  targetCamY = clamped.y;
+}
+
+function zoomCameraAtCanvasPoint(cx, cy, nextZoom) {
+  const clampedZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+  if (Math.abs(clampedZoom - targetZoom) <= 0.0005) return;
+  const wx = targetCamX + (cx - VIEW_W / 2) / targetZoom;
+  const wy = targetCamY + (cy - VIEW_H / 2) / targetZoom;
+  targetZoom = clampedZoom;
+  const clamped = clampCamera(
+    wx - (cx - VIEW_W / 2) / targetZoom,
+    wy - (cy - VIEW_H / 2) / targetZoom,
+    targetZoom
+  );
+  targetCamX = clamped.x;
+  targetCamY = clamped.y;
+  camMode = targetZoom > MIN_ZOOM + 0.02 ? "manual" : "follow";
+}
+
+function adjustZoom(factor) {
+  if (isPaused || isInventoryOpen) return;
+  if (gameState === "AIMING" && !isCurrentTurnAI() && camMode === "auto") {
+    cancelAutoCamera();
+  }
+  zoomCameraAtCanvasPoint(VIEW_W / 2, VIEW_H / 2, targetZoom * factor);
+}
+
+function fitCameraToMap() {
+  if (isPaused || isInventoryOpen) return;
+  cancelAutoCamera();
+  targetZoom = MIN_ZOOM;
+  const clamped = clampCamera(WIDTH / 2, HEIGHT / 2, targetZoom);
+  targetCamX = clamped.x;
+  targetCamY = clamped.y;
+  camMode = "follow";
+}
+
+function readTouchGesture(list) {
+  const a = list[0];
+  const b = list[1];
+  const pa = clientToCanvasPoint(a.clientX, a.clientY);
+  const pb = clientToCanvasPoint(b.clientX, b.clientY);
+  return {
+    dist: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+    midX: (pa.x + pb.x) / 2,
+    midY: (pa.y + pb.y) / 2
+  };
+}
+
+function canTouchAimNow() {
+  return (
+    !isCurrentTurnAI() &&
+    (gameState === "AIMING" || gameState === "CHARGING")
+  );
+}
+
+function hideTouchHint() {
+  if (mcHint) mcHint.classList.add("hidden");
+}
+
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    if (isPaused || isInventoryOpen) return;
+    e.preventDefault();
+    hideTouchHint();
+
+    for (const t of e.changedTouches) {
+      activeTouches.set(t.identifier, { clientX: t.clientX, clientY: t.clientY });
+    }
+    const list = Array.from(activeTouches.values());
+
+    if (list.length === 1) {
+      const t = list[0];
+      const p = clientToCanvasPoint(t.clientX, t.clientY);
+      mouseCanvasX = p.x;
+      mouseCanvasY = p.y;
+      syncWorldMouse();
+
+      const shouldPan = touchPanMode || !canTouchAimNow();
+      if (shouldPan) {
+        cancelAutoCamera();
+        camMode = "manual";
+        touchPanLast = { x: p.x, y: p.y };
+        isPanning = true;
+        updateCursorLock();
+      } else {
+        cancelAutoCamera();
+        updateAimFromMouse();
+      }
+    } else if (list.length >= 2) {
+      touchPanLast = null;
+      cancelAutoCamera();
+      camMode = "manual";
+      touchGesture = readTouchGesture(list);
+    }
+  },
+  { passive: false }
+);
+
+canvas.addEventListener(
+  "touchmove",
+  (e) => {
+    if (isPaused || isInventoryOpen) return;
+    e.preventDefault();
+
+    for (const t of e.changedTouches) {
+      if (activeTouches.has(t.identifier)) {
+        activeTouches.set(t.identifier, { clientX: t.clientX, clientY: t.clientY });
+      }
+    }
+    const list = Array.from(activeTouches.values());
+
+    if (list.length >= 2) {
+      const next = readTouchGesture(list);
+      if (!touchGesture) {
+        touchGesture = next;
+        return;
+      }
+      panCameraByCanvasDelta(next.midX - touchGesture.midX, next.midY - touchGesture.midY);
+      const ratio = next.dist / touchGesture.dist;
+      if (Math.abs(ratio - 1) > 0.005) {
+        zoomCameraAtCanvasPoint(next.midX, next.midY, targetZoom * ratio);
+      }
+      camMode = "manual";
+      touchGesture = next;
+      return;
+    }
+
+    if (list.length === 1) {
+      const t = list[0];
+      const p = clientToCanvasPoint(t.clientX, t.clientY);
+
+      if (touchPanLast) {
+        panCameraByCanvasDelta(p.x - touchPanLast.x, p.y - touchPanLast.y);
+        touchPanLast = { x: p.x, y: p.y };
+        camMode = "manual";
+        return;
+      }
+
+      if (canTouchAimNow()) {
+        mouseCanvasX = p.x;
+        mouseCanvasY = p.y;
+        syncWorldMouse();
+        updateAimFromMouse();
+      }
+    }
+  },
+  { passive: false }
+);
+
+function endCanvasTouches(e) {
+  for (const t of e.changedTouches) {
+    activeTouches.delete(t.identifier);
+  }
+  const list = Array.from(activeTouches.values());
+
+  if (list.length < 2) {
+    touchGesture = null;
+  }
+  if (list.length === 0) {
+    touchPanLast = null;
+    isPanning = false;
+    updateCursorLock();
+    return;
+  }
+  if (list.length === 1) {
+    const t = list[0];
+    const p = clientToCanvasPoint(t.clientX, t.clientY);
+    if (touchPanMode || !canTouchAimNow()) {
+      touchPanLast = { x: p.x, y: p.y };
+    } else {
+      touchPanLast = null;
+    }
+  }
+}
+
+canvas.addEventListener("touchend", (e) => {
+  e.preventDefault();
+  endCanvasTouches(e);
+}, { passive: false });
+
+canvas.addEventListener("touchcancel", (e) => {
+  endCanvasTouches(e);
+  touchPanLast = null;
+  touchGesture = null;
+  isPanning = false;
+  updateCursorLock();
+});
+
+function bindHoldControl(btn, onDown, onUp) {
+  if (!btn) return;
+  let activePointer = null;
+
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (isPaused || document.body.classList.contains("menu-open")) return;
+    activePointer = e.pointerId;
+    try {
+      btn.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    btn.classList.add("pressed");
+    onDown();
+  });
+
+  const release = (e) => {
+    if (activePointer === null) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== activePointer) return;
+    activePointer = null;
+    btn.classList.remove("pressed");
+    if (onUp) onUp();
+  };
+
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("lostpointercapture", release);
+}
+
+bindHoldControl(
+  mcLeftBtn,
+  () => {
+    if (isCurrentTurnAI() || isInventoryOpen) return;
+    keys.left = true;
+  },
+  () => {
+    keys.left = false;
+  }
+);
+
+bindHoldControl(
+  mcRightBtn,
+  () => {
+    if (isCurrentTurnAI() || isInventoryOpen) return;
+    keys.right = true;
+  },
+  () => {
+    keys.right = false;
+  }
+);
+
+bindHoldControl(
+  mcJumpBtn,
+  () => {
+    if (!isCurrentTurnAI() && !isInventoryOpen) jumpActiveGerm();
+  }
+);
+
+let shootPointer = null;
+
+function startTouchShoot() {
+  if (isPaused || isInventoryOpen || isCurrentTurnAI()) return;
+  if (gameState === "PROJECTILE") {
+    handleActiveWeaponTrigger();
+    return;
+  }
+  if (gameState !== "AIMING") return;
+  cancelAutoCamera();
+  updateAimFromMouse();
+  const weapon = getEquippedWeapon();
+  if (weapon.noCharge) {
+    fireWeapon();
+    return;
+  }
+  isCharging = true;
+  chargePower = 0.08;
+  gameState = "CHARGING";
+  if (mcShootBtn) mcShootBtn.classList.add("charging");
+  updateCursorLock();
+}
+
+function endTouchShoot(e) {
+  if (shootPointer === null) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== shootPointer) return;
+  shootPointer = null;
+  if (mcShootBtn) {
+    mcShootBtn.classList.remove("pressed", "charging");
+  }
+  if (isPaused) return;
+  if (isCharging && gameState === "CHARGING" && !isCurrentTurnAI()) {
+    fireProjectile();
+  }
+}
+
+if (mcShootBtn) {
+  mcShootBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    shootPointer = e.pointerId;
+    try {
+      mcShootBtn.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    mcShootBtn.classList.add("pressed");
+    startTouchShoot();
+  });
+  mcShootBtn.addEventListener("pointerup", endTouchShoot);
+  mcShootBtn.addEventListener("pointercancel", endTouchShoot);
+  mcShootBtn.addEventListener("lostpointercapture", endTouchShoot);
+}
+
+if (mcZoomOutBtn) {
+  mcZoomOutBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    adjustZoom(1 / 1.2);
+  });
+}
+if (mcZoomInBtn) {
+  mcZoomInBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    adjustZoom(1.2);
+  });
+}
+if (mcZoomFitBtn) {
+  mcZoomFitBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    fitCameraToMap();
+  });
+}
+if (mcPanBtn) {
+  mcPanBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (isPaused || isInventoryOpen) return;
+    touchPanMode = !touchPanMode;
+    mcPanBtn.classList.toggle("active", touchPanMode);
+    mcPanBtn.setAttribute("aria-pressed", String(touchPanMode));
+  });
+}
+
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+if (window.matchMedia) {
+  const portraitQuery = window.matchMedia("(orientation: portrait)");
+  if (portraitQuery.addEventListener) {
+    portraitQuery.addEventListener("change", syncRotateOverlay);
+  } else if (portraitQuery.addListener) {
+    portraitQuery.addListener(syncRotateOverlay);
+  }
+}
+syncRotateOverlay();
 
 pauseBtn.addEventListener("click", togglePause);
 resumeBtn.addEventListener("click", () => setPaused(false));

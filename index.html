@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Germs — Hospital Ward</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="menu.css" />
@@ -156,7 +156,23 @@
 
     <footer class="mm-viewport-footer">
       <span class="mm-version">v1.2.0</span>
-      <button class="mm-secondary-btn" id="menu-credits-btn" type="button">Credits &amp; Settings</button>
+      <div class="mm-footer-actions">
+        <button class="mm-secondary-btn mm-audio-btn" id="menu-audio-btn" type="button" data-audio-toggle aria-pressed="false" aria-label="Mute sound">
+          <svg class="audio-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>
+            <path class="audio-wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            <path class="audio-slash" d="M5 5l14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+          </svg>
+          <span data-audio-label>Mute</span>
+        </button>
+        <button class="mm-secondary-btn mm-fullscreen-btn" id="menu-fullscreen-btn" type="button" aria-label="Enter fullscreen landscape">
+          <svg class="mm-fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"></path>
+          </svg>
+          <span id="menu-fullscreen-label">Fullscreen</span>
+        </button>
+        <button class="mm-secondary-btn" id="menu-credits-btn" type="button">Credits &amp; Settings</button>
+      </div>
     </footer>
 
     <div class="mm-submodal" id="menu-submodal" aria-hidden="true">
@@ -204,6 +220,14 @@
 
     <button class="pill-btn action-btn" id="new-match-btn" type="button">New Match</button>
     <button class="pill-btn menu-btn" id="open-menu-btn" type="button">Main Menu</button>
+    <button class="pill-btn audio-btn" id="audio-toggle-btn" type="button" data-audio-toggle aria-pressed="false" aria-label="Mute sound">
+      <svg class="audio-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>
+        <path class="audio-wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        <path class="audio-slash" d="M5 5l14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+      </svg>
+      <span data-audio-label>Mute</span>
+    </button>
   </div>
 
   <!-- Top HUD -->
@@ -280,6 +304,29 @@
       </button>
     </div>
 
+    <!-- Touch Controls -->
+    <div class="mobile-controls" id="mobile-controls" aria-hidden="true">
+      <div class="mc-hint" id="mc-hint">Drag the map to aim &middot; 2 fingers pan &amp; pinch zoom</div>
+      <div class="mc-cluster mc-move-cluster">
+        <button class="mc-btn mc-move" id="mc-left-btn" type="button" aria-label="Crawl left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="mc-btn mc-move" id="mc-right-btn" type="button" aria-label="Crawl right">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="mc-btn mc-jump" id="mc-jump-btn" type="button" aria-label="Hop">HOP</button>
+      </div>
+      <div class="mc-cluster mc-action-cluster">
+        <div class="mc-cam-row">
+          <button class="mc-btn mc-small" id="mc-zoom-out-btn" type="button" aria-label="Zoom out">&minus;</button>
+          <button class="mc-btn mc-small" id="mc-zoom-in-btn" type="button" aria-label="Zoom in">+</button>
+          <button class="mc-btn mc-small" id="mc-zoom-fit-btn" type="button" aria-label="Fit map">FIT</button>
+          <button class="mc-btn mc-small mc-pan-toggle" id="mc-pan-btn" type="button" aria-label="Toggle one-finger camera pan" aria-pressed="false">PAN</button>
+        </div>
+        <button class="mc-btn mc-shoot" id="mc-shoot-btn" type="button" aria-label="Charge and fire">FIRE</button>
+      </div>
+    </div>
+
     <!-- Grid-Based Weapon Inventory Overlay -->
     <div class="inventory-overlay" id="inventory-overlay" aria-hidden="true">
       <div class="inventory-card" role="dialog" aria-label="Weapon Inventory">
@@ -315,6 +362,18 @@
     </div>
   </div>
 
+  <div class="rotate-overlay" id="rotate-overlay" role="alert" aria-live="polite">
+    <div class="rotate-card">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="20" y="6" width="24" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="3"></rect>
+        <path d="M46 30a20 20 0 0 1-20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+        <path d="M22 44l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <strong>Rotate to landscape</strong>
+      <span>Germs is best played in wide landscape mode.</span>
+    </div>
+  </div>
+
   <!-- Control Hints -->
   <div class="bottom-bar">
     <div class="controls-bar">
@@ -327,8 +386,9 @@
     </div>
   </div>
 
-  <!-- Load order matters: config -> camera -> weapons -> maps -> map files -> terrain -> ai -> game -->
+  <!-- Load order matters: config -> audio -> camera -> weapons -> maps -> map files -> terrain -> ai -> game -->
   <script src="config.js"></script>
+  <script src="audio.js"></script>
   <script src="camera.js"></script>
   <script src="weapons.js"></script>
   <script src="maps.js"></script>

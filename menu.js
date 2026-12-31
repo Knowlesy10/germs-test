@@ -31,6 +31,12 @@
   let menuOpen = false;
   let activeSubpanel = null;
 
+  function playMenuSound(kind) {
+    if (window.GameAudio && typeof window.GameAudio.playUISound === "function") {
+      window.GameAudio.playUISound(kind);
+    }
+  }
+
   function syncModeUI() {
     const mode = typeof gameMode === "string" ? gameMode : "ai";
     modeOptions.forEach((btn) => {
@@ -178,6 +184,7 @@
       gameMode = btn.dataset.menuMode;
       syncModeUI();
       syncDifficultyUI();
+      playMenuSound("select");
     });
   });
 
@@ -185,6 +192,7 @@
     btn.addEventListener("click", () => {
       squadPreset = btn.dataset.menuSquad;
       syncSquadUI();
+      playMenuSound("select");
     });
   });
 
@@ -194,6 +202,7 @@
         setCurrentMap(btn.dataset.menuMap);
       }
       syncMapUI();
+      playMenuSound("select");
     });
   });
 

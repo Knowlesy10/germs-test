@@ -640,7 +640,30 @@ body.menu-open .pause-overlay {
   pointer-events: auto;
 }
 
+.mm-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mm-audio-btn {
+  gap: 5px;
+}
+
+.mm-fullscreen-btn {
+  gap: 5px;
+}
+
+.mm-fs-icon {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+}
+
 .mm-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 8px 14px;
   border: 2px solid #141b21;
   border-top-color: #6f8090;
@@ -888,6 +911,81 @@ body.menu-open .pause-overlay {
   }
 }
 
+@media (max-height: 500px) and (orientation: landscape) {
+  .main-menu {
+    padding: 8px 12px 12px;
+  }
+
+  .mm-shell {
+    margin-top: 0;
+    margin-bottom: 30px;
+  }
+
+  .menu-logo {
+    max-height: 58px;
+  }
+
+  .mm-hero {
+    margin-bottom: 4px;
+  }
+
+  .mm-card {
+    margin-bottom: 0;
+    padding: 6px;
+  }
+
+  .mm-card-inner {
+    padding: 6px 10px;
+  }
+
+  .mm-section {
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+  }
+
+  .mm-choice-grid--3,
+  .mm-map-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mm-map-card {
+    padding: 5px;
+    gap: 6px;
+  }
+
+  .mm-map-thumb {
+    flex-basis: 52px;
+    width: 52px;
+    height: 34px;
+  }
+
+  .mm-map-desc {
+    display: none;
+  }
+
+  .mm-choice {
+    min-height: 40px;
+    padding: 4px 6px;
+  }
+
+  .mm-choice-desc {
+    font-size: 0.55rem;
+  }
+
+  .mm-difficulty {
+    padding: 4px 8px;
+  }
+
+  .mm-diff-help {
+    display: none;
+  }
+
+  .mm-viewport-footer {
+    bottom: 4px;
+    padding: 0 10px;
+  }
+}
+
 @media (max-width: 680px) {
   .main-menu {
     height: 100vh;
@@ -959,7 +1057,12 @@ body.menu-open .pause-overlay {
     font-size: 0.6rem;
   }
 
-  .pill-btn.menu-btn {
+  .mm-footer-actions {
+    gap: 6px;
+  }
+
+  .pill-btn.menu-btn,
+  .pill-btn.audio-btn {
     margin-left: 0;
   }
 }

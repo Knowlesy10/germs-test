@@ -1,9 +1,6 @@
 // =============================================================================
 // WEAPONS — Definitions, UI metadata, firing, projectile physics & rendering
-// Batch 3 (14 weapons): Acid Glob, Grenade, Spore Cluster, Cough Shot,
-// Sneeze Blast, Soap Bar Bomb, Sanitizer Strike, Slippery Soap Skimmer,
-// Slime Splatter, Heavy Booger Mortar, Mega-Sneeze Finisher,
-// Foam Drill, Bio-Gel Plug, Dust Bunny.
+// Overhauled 14-entry roster + tactical abilities (Cell Division, Cellular Shift)
 // =============================================================================
 
 const WEAPONS = [
@@ -11,7 +8,7 @@ const WEAPONS = [
     id: 0,
     type: "glob",
     name: "Acid Glob",
-    desc: "Impact blast · drifts in wind",
+    desc: "Starter arc · drifts in wind",
     svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M18 5C18 5 9 16.5 9 23a9 9 0 0 0 18 0C27 16.5 18 5 18 5Z" fill="#84cc16" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14.5" cy="21" r="2.2" fill="#ecfccb"/></svg>`,
     targeting: "aim",
     noCharge: false,
@@ -69,27 +66,27 @@ const WEAPONS = [
     trailColor: "232, 121, 249",
     aimColor: "245, 208, 254"
   },
-  {
+    {
     id: 3,
-    type: "cough",
-    name: "Cough Shot",
-    desc: "2 straight shots · zero wind",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><circle cx="14" cy="18" r="6.5" fill="#4ade80" stroke="#0f172a" stroke-width="2.2"/><path d="M23 12c2.5 1.8 4 4.2 4 6s-1.5 4.2-4 6" stroke="#bbf7d0" stroke-width="2.4" stroke-linecap="round"/><path d="M28 14.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5" stroke="#86efac" stroke-width="2" stroke-linecap="round"/></svg>`,
+    type: "lance",
+    name: "Bleach Sniper",
+    desc: "High-velocity direct shot · no wind",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M6 18h20M20 11l9 7-9 7" stroke="#fef08a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="18" r="4" fill="#fef9c3" stroke="#0f172a" stroke-width="2"/></svg>`,
     targeting: "aim",
-    noCharge: true,
-    maxShots: 2,
-    maxRange: 1650,
+    noCharge: false,
+    maxRange: 1850,
     aiReady: false,
     startAmmo: 4,
-    radius: 6,
+    radius: 6.5,
+    gravityFactor: 0.08,
     windFactor: 0.0,
-    craterRadius: 22,
+    craterRadius: 24,
     damageRadius: 56,
-    maxDamage: 28,
+    maxDamage: 34,
     maxKnockback: 7.5,
-    projColor: "#fbbf24",
-    trailColor: "251, 191, 36",
-    aimColor: "254, 240, 138"
+    projColor: "#fef08a",
+    trailColor: "254, 240, 138",
+    aimColor: "254, 249, 195"
   },
   {
     id: 4,
@@ -99,17 +96,17 @@ const WEAPONS = [
     svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M7 18 28 7v22L7 18Z" fill="#fde047" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="22" cy="15" r="1.8" fill="#0f172a"/><circle cx="24" cy="21" r="1.5" fill="#0f172a"/><circle cx="17" cy="18" r="1.6" fill="#0f172a"/></svg>`,
     targeting: "aim",
     noCharge: true,
-    reach: 160,
+    reach: 165,
     coneHalfAngle: 0.62,
-    liftVy: -5.4,
+    liftVy: -5.6,
     aiReady: false,
     startAmmo: 3,
     radius: 10,
     windFactor: 0.0,
     craterRadius: 0,
-    damageRadius: 160,
+    damageRadius: 165,
     maxDamage: 16,
-    maxKnockback: 16.5,
+    maxKnockback: 17.0,
     projColor: "#5eead4",
     trailColor: "94, 234, 212",
     aimColor: "153, 246, 228"
@@ -118,8 +115,8 @@ const WEAPONS = [
     id: 5,
     type: "soap",
     name: "Soap Bar Bomb",
-    desc: "Drop & run · massive blast",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><rect x="7" y="13" width="22" height="15" rx="4" fill="#f472b6" stroke="#0f172a" stroke-width="2.2"/><path d="M18 13V8.5c0-2 3-3.5 5.5-2.5" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/><circle cx="25.5" cy="6.5" r="2.6" fill="#facc15"/><ellipse cx="14" cy="19" rx="3.2" ry="1.6" fill="#fbcfe8"/></svg>`,
+    desc: "Drop & run · SOAP blast",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><rect x="5" y="12" width="26" height="16" rx="4" fill="#f472b6" stroke="#0f172a" stroke-width="2.2"/><text x="18" y="23" text-anchor="middle" fill="#fff1f2" font-size="7.2" font-weight="900" font-family="system-ui, sans-serif">SOAP</text><circle cx="27" cy="7.5" r="2.5" fill="#facc15"/></svg>`,
     targeting: "drop",
     noCharge: true,
     aiReady: false,
@@ -141,97 +138,126 @@ const WEAPONS = [
     id: 6,
     type: "strike",
     name: "Sanitizer Strike",
-    desc: "Click map · 5 sky droplets",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M5 14h15l5-5h4l-2 5h4l2 2.5-2 2.5h-4l2 5h-4l-5-5H5l-2-2.5L5 14Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25v6M21 25v6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    desc: "Click map · mist hazard airstrike",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M5 14h15l5-5h4l-2 5h4l2 2.5-2 2.5h-4l2 5h-4l-5-5H5l-2-2.5L5 14Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M10 27c2-3 6-3 8 0s6 3 8 0" stroke="#bae6fd" stroke-width="2.6" stroke-linecap="round"/></svg>`,
     targeting: "map",
     noCharge: true,
     dropOffsets: [-88, -44, 0, 44, 88],
     carrierY: 96,
     carrierSpeed: 28,
+    mistDuration: 6.0,
+    mistRadius: 72,
+    mistTickDamage: 7,
     aiReady: false,
     startAmmo: 2,
     radius: 7,
     windFactor: 0.25,
-    craterRadius: 34,
-    damageRadius: 68,
-    maxDamage: 22,
-    maxKnockback: 7.4,
-    projColor: "#38bdf8",
-    trailColor: "125, 211, 252",
-    aimColor: "125, 211, 252"
+    craterRadius: 24,
+    damageRadius: 58,
+    maxDamage: 16,
+    maxKnockback: 5.5,
+    projColor: "#e0f2fe",
+    trailColor: "186, 230, 253",
+    aimColor: "186, 230, 253"
   },
   {
     id: 7,
-    type: "skimmer",
-    name: "Slippery Soap Skimmer",
-    desc: "Fast ricochet · skims liquid",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><rect x="9" y="18" width="21" height="9" rx="3.5" fill="#67e8f9" stroke="#0f172a" stroke-width="2.2"/><path d="M5 12h14M4 16h9M6 20h2" stroke="#cffafe" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    type: "bleach",
+    name: "Bleach Puddle",
+    desc: "Proximity hazard · burns on contact",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M7 24c0-5 5-9 11-9s11 4 11 9c0 3.2-4.8 5-11 5S7 27.2 7 24Z" fill="#fef9c3" stroke="#0f172a" stroke-width="2.2"/><path d="M18 6l4 7.5a4.6 4.6 0 1 1-8 0L18 6Z" fill="#fde047" stroke="#0f172a" stroke-width="1.8"/></svg>`,
     targeting: "aim",
     noCharge: false,
+    puddleRadius: 56,
+    puddleDuration: 18.0,
+    triggerRadius: 46,
     aiReady: false,
     startAmmo: 3,
     radius: 9,
-    windFactor: 0.15,
-    fuseSeconds: 3.5,
-    bounceFactor: 0.86,
-    maxPoolSkims: 3,
-    craterRadius: 48,
-    damageRadius: 86,
-    maxDamage: 36,
-    maxKnockback: 10.6,
-    projColor: "#f472b6",
-    trailColor: "244, 114, 182",
-    aimColor: "251, 207, 232"
+    windFactor: 0.45,
+    craterRadius: 22,
+    damageRadius: 78,
+    maxDamage: 34,
+    maxKnockback: 8.5,
+    projColor: "#fef08a",
+    trailColor: "254, 240, 138",
+    aimColor: "254, 249, 195"
   },
   {
     id: 8,
-    type: "slime",
-    name: "Slime Splatter",
-    desc: "Bursts into 7 sticky drops",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M18 6l2.8 6.4L28 10l-2.6 6.8L31 21l-7.2 1.2L25 29l-7-4.2L11 29l1.2-6.8L5 21l5.6-4.2L8 10l7.2 2.4L18 6Z" fill="#22c55e" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/></svg>`,
-    targeting: "aim",
-    noCharge: false,
+    type: "lance_erode",
+    name: "Solvent Lance",
+    desc: "Melts vertical holes · Space stops",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M18 5v22M11 21l7 8 7-8" stroke="#67e8f9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="11" r="4" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/></svg>`,
+    targeting: "drop",
+    noCharge: true,
+    drillSeconds: 2.2,
+    carveInterval: 0.075,
+    carveRadius: 24,
     aiReady: false,
     startAmmo: 3,
-    radius: 9.5,
-    windFactor: 0.65,
+    radius: 10,
+    windFactor: 0.0,
     craterRadius: 24,
-    damageRadius: 52,
-    maxDamage: 16,
-    maxKnockback: 4.8,
-    projColor: "#fb923c",
-    trailColor: "251, 146, 60",
-    aimColor: "254, 215, 170"
+    damageRadius: 48,
+    maxDamage: 10,
+    maxKnockback: 4.5,
+    projColor: "#67e8f9",
+    trailColor: "103, 232, 249",
+    aimColor: "165, 243, 252"
   },
   {
     id: 9,
-    type: "mortar",
-    name: "Heavy Booger Mortar",
-    desc: "Heavy arc · low wind · big dig",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M18 5l7 8.5h-4V25h-6V13.5h-4L18 5Z" fill="#a3e635" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="26" width="16" height="5" rx="1.5" fill="#475569" stroke="#0f172a" stroke-width="2"/></svg>`,
-    targeting: "aim",
-    noCharge: false,
+    type: "gel",
+    name: "Bio-Gel Bridge",
+    desc: "Free action · extrudes a thin bridge",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M5 24c6-7 20-7 26 0" stroke="#2dd4bf" stroke-width="6.5" stroke-linecap="round"/><path d="M5 24c6-7 20-7 26 0" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/></svg>`,
+    targeting: "map",
+    noCharge: true,
+    bridgeSpan: 170,
+    bridgeThickness: 12,
     aiReady: false,
-    startAmmo: 2,
-    radius: 12,
-    gravityFactor: 1.25,
-    windFactor: 0.15,
-    craterRadius: 76,
-    damageRadius: 122,
-    maxDamage: 52,
-    maxKnockback: 13.5,
-    projColor: "#84cc16",
-    trailColor: "132, 204, 22",
-    aimColor: "190, 242, 100"
+    startAmmo: 3,
+    radius: 10,
+    windFactor: 0.35,
+    craterRadius: 0,
+    damageRadius: 0,
+    maxDamage: 0,
+    maxKnockback: 0,
+    projColor: "#2dd4bf",
+    trailColor: "45, 212, 191",
+    aimColor: "153, 246, 228"
   },
   {
     id: 10,
+    type: "shift",
+    name: "Teleport",
+    desc: "Click map · wind-drifted float",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="10" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M9 14c5-4 13-4 18 0M11 23c4 3 10 3 14 0" stroke="#a5f3fc" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    targeting: "map",
+    noCharge: true,
+    driftPerWind: 36,
+    aiReady: false,
+    startAmmo: 2,
+    radius: 10,
+    windFactor: 0.0,
+    craterRadius: 0,
+    damageRadius: 0,
+    maxDamage: 0,
+    maxKnockback: 0,
+    projColor: "#7dd3fc",
+    trailColor: "125, 211, 252",
+    aimColor: "186, 230, 253"
+  },
+  {
+    id: 11,
     type: "mega",
     name: "Mega-Sneeze Finisher",
-    desc: "1 bounce · pauses · 6 spores",
+    desc: "1/game ult · huge blast + 6 spores",
     svg: `<svg viewBox="0 0 36 36" fill="none"><circle cx="13" cy="18" r="5" fill="#fb923c" stroke="#0f172a" stroke-width="2"/><path d="M19 11c5 2 8 4.5 8 7s-3 5-8 7" stroke="#fed7aa" stroke-width="2.6" stroke-linecap="round"/><path d="M24 7c6.5 3.2 9.5 6.8 9.5 11s-3 7.8-9.5 11" stroke="#f97316" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     targeting: "aim",
     noCharge: false,
+    oncePerGame: true,
     aiReady: false,
     startAmmo: 1,
     radius: 11.5,
@@ -248,52 +274,7 @@ const WEAPONS = [
     aimColor: "254, 240, 138"
   },
   {
-    id: 11,
-    type: "drill",
-    name: "Foam Drill",
-    desc: "Dig straight down · Space stops",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M11 8h14l-3 7h6l-10 15-3-8H8l3-14Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M13 13h10M14 18h8" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg>`,
-    targeting: "drop",
-    noCharge: true,
-    drillSeconds: 2.2,
-    carveInterval: 0.075,
-    carveRadius: 23,
-    aiReady: false,
-    startAmmo: 3,
-    radius: 10,
-    windFactor: 0.0,
-    craterRadius: 23,
-    damageRadius: 48,
-    maxDamage: 8,
-    maxKnockback: 4.2,
-    projColor: "#67e8f9",
-    trailColor: "103, 232, 249",
-    aimColor: "165, 243, 252"
-  },
-  {
     id: 12,
-    type: "gel",
-    name: "Bio-Gel Plug",
-    desc: "Free action · hardens into solid gel terrain",
-    svg: `<svg viewBox="0 0 36 36" fill="none"><rect x="12" y="7" width="12" height="7" rx="2" fill="#64748b" stroke="#0f172a" stroke-width="2"/><path d="M9 14h18l-2 14a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3L9 14Z" fill="#14b8a6" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
-    targeting: "aim",
-    noCharge: false,
-    gelRadiusX: 96,
-    gelRadiusY: 26,
-    aiReady: false,
-    startAmmo: 3,
-    radius: 10,
-    windFactor: 0.35,
-    craterRadius: 0,
-    damageRadius: 0,
-    maxDamage: 0,
-    maxKnockback: 0,
-    projColor: "#2dd4bf",
-    trailColor: "45, 212, 191",
-    aimColor: "153, 246, 228"
-  },
-  {
-    id: 13,
     type: "bunny",
     name: "Dust Bunny",
     desc: "Hops along · Space to blast",
@@ -314,6 +295,28 @@ const WEAPONS = [
     projColor: "#e2e8f0",
     trailColor: "203, 213, 225",
     aimColor: "226, 232, 240"
+  },
+  {
+    id: 13,
+    type: "mine",
+    name: "Snot Mine",
+    desc: "Sticky proximity mine · arms on ground",
+    svg: `<svg viewBox="0 0 36 36" fill="none"><path d="M8 25c0-6 4.5-11 10-11s10 5 10 11c0 2.8-4.5 4.5-10 4.5S8 27.8 8 25Z" fill="#84cc16" stroke="#0f172a" stroke-width="2.2"/><circle cx="15" cy="21" r="2.2" fill="#d9f99d"/><circle cx="22" cy="23" r="1.8" fill="#bef264"/><circle cx="18" cy="11" r="3" fill="#ef4444" stroke="#0f172a" stroke-width="1.6"/></svg>`,
+    targeting: "aim",
+    noCharge: false,
+    triggerRadius: 44,
+    mineDuration: 24.0,
+    aiReady: false,
+    startAmmo: 3,
+    radius: 9.5,
+    windFactor: 0.35,
+    craterRadius: 56,
+    damageRadius: 96,
+    maxDamage: 42,
+    maxKnockback: 11.5,
+    projColor: "#a3e635",
+    trailColor: "163, 230, 53",
+    aimColor: "217, 249, 157"
   }
 ];
 
@@ -328,18 +331,6 @@ const MINI_SPORE_CONFIG = {
   trailColor: "217, 70, 239"
 };
 
-const SLIME_DROP_CONFIG = {
-  radius: 5.5,
-  gravityFactor: 1.08,
-  windFactor: 0.2,
-  craterRadius: 18,
-  damageRadius: 44,
-  maxDamage: 14,
-  maxKnockback: 3.8,
-  projColor: "#fb923c",
-  trailColor: "249, 115, 22"
-};
-
 const MEGA_SPORE_CONFIG = {
   radius: 6.5,
   windFactor: 0.35,
@@ -351,28 +342,62 @@ const MEGA_SPORE_CONFIG = {
   trailColor: "52, 211, 153"
 };
 
-// Transient weapon state (reset on turn switch / match restart)
+// Transient weapon & hazard state (reset on turn switch / match restart)
 let shotsRemaining = 0;
 let shotCooldown = 0;
 let activeStrikes = [];
 let activeDrill = null;
+let lancePaused = false;
+let lancePausedRemaining = 0;
+let activeShift = null;
+let activeMistZones = [];
+let activeBleachPuddles = [];
+let activeSnotMines = [];
+let activeRetreatMine = null;
 let freeActionPending = false;
-let bioGelPads = []; // { x, y, rx, ry } registry used by the AI to avoid stacking gel
+let bioGelPads = [];
+let megaUsedByTeam = [false, false];
 
 function resetWeaponState() {
   shotsRemaining = 0;
   shotCooldown = 0;
   activeStrikes = [];
   activeDrill = null;
+  lancePaused = false;
+  lancePausedRemaining = 0;
+  activeShift = null;
+  activeRetreatMine = null;
   freeActionPending = false;
+}
+
+
+function resetMatchWeaponState() {
+  resetWeaponState();
+  activeMistZones = [];
+  activeBleachPuddles = [];
+  activeSnotMines = [];
+  activeRetreatMine = null;
+  bioGelPads = [];
+  megaUsedByTeam = [false, false];
 }
 
 function getEquippedWeapon() {
   return WEAPONS[selectedWeapons[activeTeam]] || WEAPONS[0];
 }
 
+function isWeaponBlockedForTeam(weapon, teamId) {
+  if (!weapon) return true;
+  if (weapon.oncePerGame && megaUsedByTeam[teamId]) return true;
+  return false;
+}
+
 function consumeSelectedAmmo() {
   const weapon = getEquippedWeapon();
+  if (weapon.oncePerGame) {
+    megaUsedByTeam[activeTeam] = true;
+    teamAmmo[activeTeam][weapon.id] = 0;
+    return;
+  }
   if (teamAmmo[activeTeam][weapon.id] !== Infinity) {
     teamAmmo[activeTeam][weapon.id] = Math.max(0, teamAmmo[activeTeam][weapon.id] - 1);
   }
@@ -421,10 +446,28 @@ function resumeAfterFreeAction() {
   updateCursorLock();
 }
 
-// Remote trigger for active weapons (stops Foam Drill early or detonates Dust Bunny)
 function handleActiveWeaponTrigger() {
-  if (activeDrill && activeDrill.age >= 0.2) {
-    activeDrill = null;
+  if (activeDrill && activeDrill.age >= 0.15) {
+    return pauseSolventLance();
+  }
+  if (lancePaused && lancePausedRemaining > 0 && activeGerm && activeGerm.alive) {
+    lancePaused = false;
+    activeDrill = {
+      germ: activeGerm,
+      config: WEAPONS[8],
+      angle: activeGerm.aimAngle,
+      age: 0,
+      timeLeft: lancePausedRemaining,
+      carveTimer: 0,
+      hitTimer: 0,
+      airTime: 0,
+      startY: activeGerm.y
+    };
+    gameState = "PROJECTILE";
+    updateHUD();
+    updateWeaponBar();
+    updateTimerHUD();
+    updateCursorLock();
     return true;
   }
 
@@ -441,7 +484,13 @@ function handleActiveWeaponTrigger() {
         maxLife: 0.95
       });
       explode(p.x, p.y, p.config);
-      if (projectiles.length === 0 && activeStrikes.length === 0 && !activeDrill) {
+      if (
+        projectiles.length === 0 &&
+        activeStrikes.length === 0 &&
+        !activeDrill &&
+        !lancePaused &&
+        !activeShift
+      ) {
         settleTimer = 0;
         settleElapsed = 0;
         gameState = "SETTLING";
@@ -455,6 +504,11 @@ function handleActiveWeaponTrigger() {
   return false;
 }
 
+function playWeaponSfx(weaponOrConfig, phase) {
+  if (!weaponOrConfig || typeof window.playWeaponSound !== "function") return;
+  window.playWeaponSound(weaponOrConfig.name, phase);
+}
+
 function fireWeapon() {
   if (!activeGerm || !activeGerm.alive) return;
   if (shotCooldown > 0) return;
@@ -464,24 +518,28 @@ function fireWeapon() {
   ensureValidWeaponSelected();
   const weapon = getEquippedWeapon();
 
+  if (isWeaponBlockedForTeam(weapon, activeTeam)) return;
   if (shotsRemaining === 0 && teamAmmo[activeTeam][weapon.id] <= 0) return;
 
-  if (weapon.type === "cough") {
-    fireCoughShot(weapon);
-  } else if (weapon.type === "sneeze") {
+  if (weapon.type === "sneeze") {
     fireSneezeBlast(weapon);
   } else if (weapon.type === "soap") {
     dropSoapBar(weapon);
   } else if (weapon.type === "strike") {
     launchSanitizerStrike(weapon);
-  } else if (weapon.type === "drill") {
-    startFoamDrill(weapon);
+  } else if (weapon.type === "lance_erode") {
+    startSolventLance(weapon);
+  } else if (weapon.type === "gel") {
+    placeBioGelBridgeAtMap(weapon);
+  } else if (weapon.type === "shift") {
+    startCellularShift(weapon);
   } else if (weapon.type === "bunny") {
     launchDustBunny(weapon);
   } else {
     fireProjectile();
   }
 }
+
 
 function fireProjectile() {
   if (!activeGerm || !activeGerm.alive) return;
@@ -490,16 +548,16 @@ function fireProjectile() {
   closeInventory();
   ensureValidWeaponSelected();
   const weapon = getEquippedWeapon();
+  if (isWeaponBlockedForTeam(weapon, activeTeam)) return;
   if (teamAmmo[activeTeam][weapon.id] <= 0) return;
 
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
   freeActionPending = weapon.type === "gel";
-  if (weapon.type === "gel" && isCurrentTurnAI() && activeGerm) {
-    activeGerm.aiGelCooldown = 2;
-  }
 
   const power = Math.max(0.12, chargePower);
-  const speed = MIN_LAUNCH_SPEED + (MAX_LAUNCH_SPEED - MIN_LAUNCH_SPEED) * power;
+  const speedBase = weapon.type === "lance" ? MIN_LAUNCH_SPEED * 1.45 : MIN_LAUNCH_SPEED;
+  const speed = speedBase + (MAX_LAUNCH_SPEED - speedBase) * power;
   const spawnDist = GERM_RADIUS + 12;
 
   const px = activeGerm.x + Math.cos(activeGerm.aimAngle) * spawnDist;
@@ -510,6 +568,8 @@ function fireProjectile() {
     config: weapon,
     x: px,
     y: py,
+    startX: px,
+    startY: py,
     vx: Math.cos(activeGerm.aimAngle) * speed,
     vy: Math.sin(activeGerm.aimAngle) * speed,
     owner: activeGerm,
@@ -517,7 +577,6 @@ function fireProjectile() {
     fuse: weapon.fuseSeconds || 0,
     fuseStarted: false,
     bounces: 0,
-    skims: 0,
     trail: []
   });
 
@@ -537,109 +596,8 @@ function fireProjectile() {
   updateCursorLock();
 }
 
-function fireCoughShot(weapon) {
-  const isFirstShot = shotsRemaining === 0;
-  if (isFirstShot) {
-    consumeSelectedAmmo();
-    shotsRemaining = weapon.maxShots - 1;
-  } else {
-    shotsRemaining -= 1;
-  }
-
-  const currentMap = getCurrentMap();
-  const cos = Math.cos(activeGerm.aimAngle);
-  const sin = Math.sin(activeGerm.aimAngle);
-  const startX = activeGerm.x + cos * (GERM_RADIUS + 4);
-  const startY = activeGerm.y + sin * (GERM_RADIUS + 4);
-  let endX = startX + cos * weapon.maxRange;
-  let endY = startY + sin * weapon.maxRange;
-
-  for (let i = 0; i < 6; i++) {
-    const spread = (Math.random() - 0.5) * 0.45;
-    const spd = 2.4 + Math.random() * 3.5;
-    particles.push({
-      type: "blob",
-      x: startX,
-      y: startY,
-      vx: Math.cos(activeGerm.aimAngle + spread) * spd,
-      vy: Math.sin(activeGerm.aimAngle + spread) * spd - 0.4,
-      r: 2.8 + Math.random() * 2.5,
-      life: 0.25,
-      maxLife: 0.25,
-      color: "#fef08a"
-    });
-  }
-
-  let directHitGerm = null;
-  let hitSomething = false;
-
-  for (let d = 0; d <= weapon.maxRange; d += 3) {
-    const px = startX + cos * d;
-    const py = startY + sin * d;
-
-    if (px < 0 || px > WIDTH || py < -200 || py > HEIGHT) {
-      endX = px;
-      endY = py;
-      break;
-    }
-
-    if (py >= WATER_Y) {
-      endX = px;
-      endY = WATER_Y;
-      spawnAcidBurst(px, WATER_Y, currentMap.liquid.splashColor, 14);
-      break;
-    }
-
-    for (const germ of germs) {
-      if (!germ.alive || germ === activeGerm) continue;
-      if (Math.hypot(px - germ.x, py - germ.y) <= GERM_RADIUS + 4) {
-        endX = px;
-        endY = py;
-        directHitGerm = germ;
-        hitSomething = true;
-        break;
-      }
-    }
-    if (hitSomething) break;
-
-    if (d >= 8 && py >= 0 && isSolid(px, py)) {
-      endX = px;
-      endY = py;
-      hitSomething = true;
-      break;
-    }
-  }
-
-  particles.push({
-    type: "tracer",
-    x1: startX,
-    y1: startY,
-    x2: endX,
-    y2: endY,
-    color: weapon.projColor,
-    width: 5.5,
-    life: 0.22,
-    maxLife: 0.22
-  });
-
-  if (hitSomething) {
-    explode(endX, endY, weapon, directHitGerm);
-  }
-
-  const bothAlive = teams[0].some((g) => g.alive) && teams[1].some((g) => g.alive);
-  if (shotsRemaining <= 0 || !bothAlive) {
-    shotsRemaining = 0;
-    finishInstantAction();
-  } else {
-    shotCooldown = 0.28;
-    gameState = "AIMING";
-    updateHUD();
-    updateWeaponBar();
-    updateCursorLock();
-  }
-}
-
 function fireSneezeBlast(weapon) {
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
 
   const cos = Math.cos(activeGerm.aimAngle);
@@ -721,10 +679,7 @@ function fireSneezeBlast(weapon) {
       maxLife: 1.1
     });
 
-    if (germ.hp <= 0) {
-      killGerm(germ);
-    }
-
+    if (germ.hp <= 0) killGerm(germ);
     if (dist > furthestDist) {
       furthestDist = dist;
       furthestHit = germ;
@@ -737,6 +692,7 @@ function fireSneezeBlast(weapon) {
 }
 
 function dropSoapBar(weapon) {
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
 
   const side = Math.cos(activeGerm.aimAngle) >= 0 ? 1 : -1;
@@ -784,6 +740,7 @@ function dropSoapBar(weapon) {
 }
 
 function launchSanitizerStrike(weapon) {
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
 
   const targetX = Math.max(90, Math.min(WIDTH - 90, mouseX));
@@ -823,12 +780,33 @@ function launchSanitizerStrike(weapon) {
   updateCursorLock();
 }
 
-function startFoamDrill(weapon) {
+function pauseSolventLance() {
+  if (activeDrill) {
+    lancePausedRemaining = Math.max(0, activeDrill.timeLeft);
+    lancePaused = true;
+    activeDrill = null;
+    if (activeGerm && activeGerm.alive && !isCurrentTurnAI()) {
+      gameState = "AIMING";
+      updateHUD();
+      updateWeaponBar();
+      updateTimerHUD();
+      updateCursorLock();
+    }
+    return true;
+  }
+  return false;
+}
+
+function startSolventLance(weapon) {
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
+  lancePaused = false;
+  lancePausedRemaining = 0;
 
   activeDrill = {
     germ: activeGerm,
     config: weapon,
+    angle: activeGerm.aimAngle,
     age: 0,
     timeLeft: weapon.drillSeconds,
     carveTimer: 0,
@@ -840,7 +818,7 @@ function startFoamDrill(weapon) {
   floatingTexts.push({
     x: activeGerm.x,
     y: activeGerm.y - GERM_RADIUS - 34,
-    text: "DRILL!",
+    text: "SOLVENT!",
     color: "#67e8f9",
     life: 0.75,
     maxLife: 0.75
@@ -862,85 +840,233 @@ function startFoamDrill(weapon) {
   updateCursorLock();
 }
 
-function deployBioGel(x, y, cfg) {
-  const rx = cfg.gelRadiusX || 96;
-  const ry = cfg.gelRadiusY || 26;
-  bioGelPads.push({ x, y, rx, ry });
+function startCellularShift(weapon) {
+  playWeaponSfx(weapon, "fire");
+  consumeSelectedAmmo();
 
-  if (typeof addTerrainEllipse === "function") {
-    addTerrainEllipse(x, y, rx, ry, "#14b8a6", "#0f766e");
-  } else if (typeof terrainCanvas !== "undefined") {
+  const driftX = wind * (weapon.driftPerWind || 36);
+  const destX = Math.max(GERM_RADIUS + 20, Math.min(WIDTH - GERM_RADIUS - 20, mouseX + driftX));
+  const destY = Math.max(120, Math.min(WATER_Y - GERM_RADIUS - 24, mouseY));
+
+  activeShift = {
+    germ: activeGerm,
+    config: weapon,
+    startX: activeGerm.x,
+    startY: activeGerm.y,
+    targetX: destX,
+    targetY: destY,
+    elapsed: 0,
+    duration: 0.95
+  };
+
+  floatingTexts.push({
+    x: activeGerm.x,
+    y: activeGerm.y - GERM_RADIUS - 34,
+    text: "DRIFT!",
+    color: "#bae6fd",
+    life: 0.85,
+    maxLife: 0.85
+  });
+
+  camMode = "follow";
+  isCharging = false;
+  chargePower = 0;
+  gameState = "PROJECTILE";
+  updateHUD();
+  updateWeaponBar();
+  updateTimerHUD();
+  updateCursorLock();
+}
+
+function placeBioGelBridgeAtMap(weapon) {
+  playWeaponSfx(weapon, "fire");
+  consumeSelectedAmmo();
+  freeActionPending = true;
+  const bx = Math.max(120, Math.min(WIDTH - 120, mouseX));
+  const by = Math.max(140, Math.min(WATER_Y - 24, mouseY));
+  deployBioGelBridge(bx, by, weapon);
+  resumeAfterFreeAction();
+}
+
+function isPointOnBioGelBridge(x, y) {
+  for (const pad of bioGelPads) {
+    const dx = x - pad.x;
+    if (Math.abs(dx) > pad.rx) continue;
+    const t = dx / pad.rx;
+    const curveY = pad.y + 6 - (1 - t * t) * 16;
+    if (Math.abs(y - curveY) <= pad.ry + 3) return true;
+  }
+  return false;
+}
+
+function deployBioGelBridge(x, y, cfg) {
+  playWeaponSfx(cfg, "explode");
+  const span = cfg.bridgeSpan || 190;
+  const thick = cfg.bridgeThickness || 14;
+  bioGelPads.push({ x, y, rx: span * 0.5, ry: thick * 0.5 });
+
+  if (typeof terrainCanvas !== "undefined") {
     const tCtx = terrainCanvas.getContext("2d");
     tCtx.save();
+    tCtx.lineCap = "round";
     tCtx.beginPath();
-    tCtx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    tCtx.fillStyle = "#14b8a6";
-    tCtx.fill();
-    tCtx.lineWidth = 4;
+    tCtx.moveTo(x - span * 0.5, y + 6);
+    tCtx.quadraticCurveTo(x, y - 14, x + span * 0.5, y + 6);
     tCtx.strokeStyle = "#0f766e";
+    tCtx.lineWidth = thick + 5;
+    tCtx.stroke();
+
+    tCtx.strokeStyle = "#2dd4bf";
+    tCtx.lineWidth = thick;
     tCtx.stroke();
 
     tCtx.beginPath();
-    tCtx.ellipse(x - rx * 0.14, y - ry * 0.36, rx * 0.52, ry * 0.25, 0, 0, Math.PI * 2);
-    tCtx.fillStyle = "#99f6e4";
-    tCtx.fill();
-
-    tCtx.fillStyle = "#0d9488";
-    for (const [fx, fy, br] of [[-0.44, 0.27, 4.5], [0.07, 0.41, 3.6], [0.52, 0.14, 5], [0.26, -0.18, 3]]) {
-      tCtx.beginPath();
-      tCtx.arc(x + fx * rx, y + fy * ry, br, 0, Math.PI * 2);
-      tCtx.fill();
-    }
+    tCtx.moveTo(x - span * 0.35, y - 2);
+    tCtx.quadraticCurveTo(x, y - 16, x + span * 0.35, y - 2);
+    tCtx.strokeStyle = "#99f6e4";
+    tCtx.lineWidth = 3;
+    tCtx.stroke();
     tCtx.restore();
   }
 
-  // Keep any germ inside the new gel pad from getting buried
-  for (const germ of germs) {
-    if (!germ.alive) continue;
-    const dx = (germ.x - x) / (rx + GERM_RADIUS * 0.7);
-    const dy = (germ.y - y) / (ry + GERM_RADIUS * 0.7);
-    if (dx * dx + dy * dy <= 1.0) {
-      const liftY = y - ry - GERM_RADIUS - 2;
-      if (liftY > 24 && !isSolid(germ.x, liftY)) {
-        germ.y = liftY;
-        germ.vy = Math.min(germ.vy, -1.5);
-      } else {
-        carveCrater(germ.x, germ.y, GERM_RADIUS + 4);
-      }
-    }
+  // If your terrain collision uses a pixel/alpha mask canvas, stamp solid pixels there too
+  if (typeof terrainMaskCtx !== "undefined" && terrainMaskCtx) {
+    terrainMaskCtx.save();
+    terrainMaskCtx.lineCap = "round";
+    terrainMaskCtx.strokeStyle = "#ffffff";
+    terrainMaskCtx.lineWidth = thick;
+    terrainMaskCtx.beginPath();
+    terrainMaskCtx.moveTo(x - span * 0.5, y + 6);
+    terrainMaskCtx.quadraticCurveTo(x, y - 14, x + span * 0.5, y + 6);
+    terrainMaskCtx.stroke();
+    terrainMaskCtx.restore();
   }
 
   lastFocusX = x;
   lastFocusY = y;
-  addCameraShake(0.16, 0.35);
-
-  for (let i = 0; i < 16; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const spd = 1.6 + Math.random() * 4.5;
-    particles.push({
-      type: "blob",
-      x,
-      y,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 2.0,
-      r: 3 + Math.random() * 4.2,
-      life: 0.35 + Math.random() * 0.3,
-      maxLife: 0.65,
-      color: i % 3 === 0 ? "#99f6e4" : "#2dd4bf"
-    });
-  }
-
+  addCameraShake(0.14, 0.3);
   floatingTexts.push({
     x,
-    y: y - ry - 18,
-    text: "GELLED!",
+    y: y - 24,
+    text: "BRIDGE!",
     color: "#5eead4",
     life: 0.9,
     maxLife: 0.9
   });
 }
 
+
+function deployBleachPuddle(x, y, cfg) {
+  playWeaponSfx(cfg, "explode");
+  const surfaceY = findSurfaceY(x);
+  const puddleY = Math.min(WATER_Y - 6, isSolid(x, y + 12) ? y : surfaceY);
+
+  activeBleachPuddles.push({
+    x,
+    y: puddleY,
+    radius: cfg.puddleRadius || 56,
+    triggerRadius: cfg.triggerRadius || 46,
+    life: cfg.puddleDuration || 18.0,
+    maxLife: cfg.puddleDuration || 18.0,
+    config: cfg,
+    armedAt: elapsedTime + 0.35
+  });
+
+  if (typeof terrainCanvas !== "undefined") {
+    const tCtx = terrainCanvas.getContext("2d");
+    tCtx.save();
+    tCtx.fillStyle = "rgba(254, 249, 195, 0.72)";
+    tCtx.beginPath();
+    tCtx.ellipse(x, puddleY + 1, (cfg.puddleRadius || 56) * 0.78, 7, 0, 0, Math.PI * 2);
+    tCtx.fill();
+    tCtx.restore();
+  }
+
+  floatingTexts.push({
+    x,
+    y: puddleY - 22,
+    text: "BLEACH!",
+    color: "#fef08a",
+    life: 0.95,
+    maxLife: 0.95
+  });
+}
+
+function deploySnotMine(x, y, cfg, owner = null) {
+  playWeaponSfx(cfg, "explode");
+  const surfaceY = findSurfaceY(x);
+  const mineY = Math.min(WATER_Y - 6, isSolid(x, y + 12) ? y : surfaceY);
+  const nearGerm = germs.some(
+    (g) => g.alive && Math.hypot(g.x - x, g.y - mineY) <= (cfg.triggerRadius || 44) + GERM_RADIUS
+  );
+
+  const mineObj = {
+    x,
+    y: mineY,
+    owner,
+    triggerRadius: cfg.triggerRadius || 44,
+    life: cfg.mineDuration || 24.0,
+    maxLife: cfg.mineDuration || 24.0,
+    config: cfg,
+    placedAt: elapsedTime,
+    armedAt: nearGerm ? elapsedTime + (cfg.armFuseSeconds || 2.0) : elapsedTime + 0.4,
+    fuseCountdown: nearGerm ? (cfg.armFuseSeconds || 2.0) : null
+  };
+
+  activeSnotMines.push(mineObj);
+
+  floatingTexts.push({
+    x,
+    y: mineY - 24,
+    text: nearGerm ? "RUN! 2s" : "PLANTED",
+    color: "#bef264",
+    life: 0.95,
+    maxLife: 0.95
+  });
+
+  if (nearGerm && owner && owner.alive && owner === activeGerm) {
+    activeRetreatMine = mineObj;
+    gameState = "RETREAT";
+    updateHUD();
+    updateTimerHUD();
+    updateCursorLock();
+  }
+}
+
+function spawnSanitizerMist(x, y, cfg, strikeId = 0) {
+  activeMistZones.push({
+    strikeId,
+    x,
+    y,
+    radius: cfg.mistRadius || 72,
+    life: cfg.mistDuration || 6.0,
+    maxLife: cfg.mistDuration || 6.0,
+    tickTimer: 0.65,
+    tickDamage: cfg.mistTickDamage || 7,
+    maxPerStrike: cfg.mistMaxPerStrike || 12,
+    damagedByStrike: {}
+  });
+
+  for (let i = 0; i < 14; i++) {
+    particles.push({
+      type: "puff",
+      x: x + (Math.random() - 0.5) * 70,
+      y: y - Math.random() * 24,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -0.5 - Math.random() * 1.1,
+      r: 14 + Math.random() * 16,
+      grow: 10,
+      drag: 0.95,
+      life: 1.3 + Math.random() * 0.9,
+      maxLife: 2.2,
+      alpha: 0.65,
+      color: "#f0f9ff"
+    });
+  }
+}
+
 function launchDustBunny(weapon) {
+  playWeaponSfx(weapon, "fire");
   consumeSelectedAmmo();
 
   const dir = Math.cos(activeGerm.aimAngle) >= 0 ? 1 : -1;
@@ -965,15 +1091,6 @@ function launchDustBunny(weapon) {
     bounces: 0,
     turnCooldown: 0,
     trail: []
-  });
-
-  floatingTexts.push({
-    x: px,
-    y: py - 24,
-    text: "BOING!",
-    color: "#e2e8f0",
-    life: 0.8,
-    maxLife: 0.8
   });
 
   lastFocusX = px;
@@ -1007,30 +1124,6 @@ function spawnClusterChildren(x, y) {
       y: baseY,
       vx: spreadX[i],
       vy: spreadY[i],
-      owner: null,
-      age: 0,
-      fuse: 0,
-      trail: []
-    });
-  }
-}
-
-function spawnSlimeDrops(x, y, normal) {
-  const nx = normal ? normal.x : 0;
-  const ny = normal ? normal.y : -1;
-  const baseX = x + nx * 8;
-  const baseY = y + ny * 8;
-  const spreadX = [-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6];
-  const spreadY = [-4.2, -5.8, -7.2, -8.0, -7.2, -5.8, -4.2];
-
-  for (let i = 0; i < 7; i++) {
-    projectiles.push({
-      type: "slime_drop",
-      config: SLIME_DROP_CONFIG,
-      x: baseX,
-      y: baseY,
-      vx: spreadX[i] + (Math.random() - 0.5) * 0.9,
-      vy: spreadY[i] + (Math.random() - 0.5) * 1.1,
       owner: null,
       age: 0,
       fuse: 0,
@@ -1077,35 +1170,40 @@ function updateActiveDrill(dt) {
   d.timeLeft -= dt;
   d.carveTimer -= dt;
   d.hitTimer = Math.max(0, d.hitTimer - dt);
+  d.angle = germ.aimAngle;
 
-  germ.vx *= 0.6;
-  if (germ.vy > 3.2) germ.vy = 3.2;
+  const dirX = Math.cos(d.angle);
+  const dirY = Math.sin(d.angle);
+  germ.vx = dirX * 2.4;
+  germ.vy = dirY * 2.4;
 
   lastFocusX = germ.x;
   lastFocusY = germ.y;
 
   if (d.carveTimer <= 0) {
     d.carveTimer = cfg.carveInterval;
-    carveCrater(germ.x, germ.y + GERM_RADIUS * 0.6, cfg.carveRadius);
+    const tipX = germ.x + dirX * (GERM_RADIUS + 14);
+    const tipY = germ.y + dirY * (GERM_RADIUS + 14);
+    carveCrater(tipX, tipY, cfg.carveRadius);
     addCameraShake(0.09, 0.22);
 
-    // Spray foam puffs upward around the drilling germ
     for (let i = 0; i < 4; i++) {
       particles.push({
-        type: "blob",
-        x: germ.x + (Math.random() - 0.5) * 26,
-        y: germ.y + GERM_RADIUS * 0.6,
-        vx: (Math.random() - 0.5) * 3.8,
-        vy: -2.2 - Math.random() * 2.8,
-        r: 3 + Math.random() * 3.8,
-        life: 0.28 + Math.random() * 0.16,
-        maxLife: 0.44,
-        color: i % 2 === 0 ? "#ffffff" : "#67e8f9"
+        type: "shard",
+        x: tipX + (Math.random() - 0.5) * 18,
+        y: tipY + (Math.random() - 0.5) * 18,
+        vx: dirX * 3.5 + (Math.random() - 0.5) * 3.5,
+        vy: dirY * 3.5 - 1.8 - Math.random() * 2.2,
+        r: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.35,
+        life: 0.3 + Math.random() * 0.16,
+        maxLife: 0.46,
+        color: i % 2 === 0 ? "#ecfeff" : "#67e8f9"
       });
     }
   }
 
-  // Minor bump damage if drilling straight down onto another germ
   if (d.hitTimer <= 0) {
     for (const other of germs) {
       if (!other.alive || other === germ) continue;
@@ -1121,9 +1219,7 @@ function updateActiveDrill(dt) {
           life: 0.85,
           maxLife: 0.85
         });
-        if (other.hp <= 0) {
-          killGerm(other);
-        }
+        if (other.hp <= 0) killGerm(other);
         d.hitTimer = 0.35;
         updateHUD();
         break;
@@ -1131,19 +1227,52 @@ function updateActiveDrill(dt) {
     }
   }
 
-  // Cut out automatically if we've punched through an elevated shelf into open air
-  const groundAhead =
-    isSolid(germ.x, germ.y + GERM_RADIUS + 20) ||
-    isSolid(germ.x - 10, germ.y + GERM_RADIUS + 20) ||
-    isSolid(germ.x + 10, germ.y + GERM_RADIUS + 20);
-  if (!groundAhead && d.age > 0.25) {
-    d.airTime += dt;
-  } else {
-    d.airTime = 0;
+  if (d.timeLeft <= 0) {
+    lancePaused = false;
+    lancePausedRemaining = 0;
+    activeDrill = null;
+  }
+}
+
+function updateActiveShift(dt) {
+  if (!activeShift) return;
+  const s = activeShift;
+  const germ = s.germ;
+  if (!germ || !germ.alive) {
+    activeShift = null;
+    return;
   }
 
-  if (d.timeLeft <= 0 || d.airTime >= 0.28) {
-    activeDrill = null;
+  s.elapsed += dt;
+  const t = Math.min(1, s.elapsed / s.duration);
+  const ease = 1 - Math.pow(1 - t, 2);
+  const arcLift = Math.sin(t * Math.PI) * 95;
+
+  germ.x = s.startX + (s.targetX - s.startX) * ease + wind * 14 * Math.sin(t * Math.PI);
+  germ.y = s.startY + (s.targetY - s.startY) * ease - arcLift;
+  germ.vx = 0;
+  germ.vy = 0;
+  lastFocusX = germ.x;
+  lastFocusY = germ.y;
+
+  if (Math.random() < 0.8) {
+    particles.push({
+      type: "gust",
+      x: germ.x,
+      y: germ.y + 8,
+      angle: wind >= 0 ? 0 : Math.PI,
+      r: 22,
+      maxR: 62,
+      halfAngle: 0.7,
+      color: "#bae6fd",
+      life: 0.25,
+      maxLife: 0.25
+    });
+  }
+
+  if (t >= 1) {
+    activeShift = null;
+    germ.vy = 0.6;
   }
 }
 
@@ -1155,15 +1284,18 @@ function updateActiveStrikes(dt) {
 
     if (Math.random() < 0.65) {
       particles.push({
-        type: "blob",
+        type: "puff",
         x: st.x - st.dir * 26,
         y: st.y + (Math.random() - 0.5) * 10,
-        vx: -st.dir * (0.8 + Math.random() * 1.4),
+        vx: -st.dir * (1.2 + Math.random() * 1.4),
         vy: -0.2 + (Math.random() - 0.5) * 0.5,
-        r: 4 + Math.random() * 4.5,
-        life: 0.35,
-        maxLife: 0.35,
-        color: "rgba(224, 242, 254, 0.72)"
+        r: 8,
+        grow: 18,
+        drag: 0.94,
+        life: 0.45,
+        maxLife: 0.45,
+        alpha: 0.7,
+        color: "#e0f2fe"
       });
     }
 
@@ -1192,8 +1324,99 @@ function updateActiveStrikes(dt) {
     const done =
       st.dropped >= st.dropXs.length &&
       (st.x < -160 || st.x > WIDTH + 160 || st.age > 2.2);
-    if (done) {
-      activeStrikes.splice(i, 1);
+    if (done) activeStrikes.splice(i, 1);
+  }
+}
+
+function updateHazards(dt) {
+  for (let i = activeMistZones.length - 1; i >= 0; i--) {
+    const m = activeMistZones[i];
+    m.life -= dt;
+    m.tickTimer -= dt;
+    m.x += wind * 16 * dt;
+
+    if (m.tickTimer <= 0) {
+      m.tickTimer = 0.75;
+      for (const germ of germs) {
+        if (!germ.alive) continue;
+        if (Math.hypot(germ.x - m.x, germ.y - m.y) <= m.radius) {
+          const key = `${m.strikeId}:${germ.team}:${germ.slot}`;
+          const already = m.damagedByStrike[key] || 0;
+          const cap = m.maxPerStrike || 12;
+          if (already >= cap) continue;
+          const dmg = Math.min(m.tickDamage, cap - already);
+          m.damagedByStrike[key] = already + dmg;
+          germ.hp = Math.max(0, germ.hp - dmg);
+          floatingTexts.push({
+            x: germ.x,
+            y: germ.y - GERM_RADIUS - 20,
+            text: `-${dmg}`,
+            color: "#bae6fd",
+            life: 0.75,
+            maxLife: 0.75
+          });
+          if (germ.hp <= 0) killGerm(germ);
+          updateHUD();
+        }
+      }
+    }
+
+    if (m.life <= 0) activeMistZones.splice(i, 1);
+  }
+
+  for (let i = activeBleachPuddles.length - 1; i >= 0; i--) {
+    const b = activeBleachPuddles[i];
+    b.life -= dt;
+    if (b.life <= 0) {
+      activeBleachPuddles.splice(i, 1);
+      continue;
+    }
+    if (elapsedTime < b.armedAt) continue;
+
+    for (const germ of germs) {
+      if (!germ.alive) continue;
+      if (Math.hypot(germ.x - b.x, germ.y - b.y) <= b.triggerRadius + GERM_RADIUS * 0.5) {
+        activeBleachPuddles.splice(i, 1);
+        explode(b.x, b.y, b.config, germ);
+        break;
+      }
+    }
+  }
+
+  for (let i = activeSnotMines.length - 1; i >= 0; i--) {
+    const m = activeSnotMines[i];
+    const resolveMine = () => {
+      if (activeRetreatMine === m) {
+        activeRetreatMine = null;
+        if (gameState === "RETREAT") gameState = "PROJECTILE";
+      }
+    };
+    m.life -= dt;
+    if (m.life <= 0) {
+      activeSnotMines.splice(i, 1);
+      resolveMine();
+      continue;
+    }
+    if (m.fuseCountdown != null) {
+      m.fuseCountdown -= dt;
+      if (m.fuseCountdown <= 0) {
+        activeSnotMines.splice(i, 1);
+        explode(m.x, m.y, m.config);
+        resolveMine();
+        continue;
+      }
+    }
+    if (elapsedTime < m.armedAt) continue;
+
+    for (const germ of germs) {
+      if (!germ.alive) continue;
+      if (germ === m.owner && elapsedTime - m.placedAt < 1.2) continue;
+      if (Math.hypot(germ.x - m.x, germ.y - m.y) <= m.triggerRadius + GERM_RADIUS * 0.5) {
+        activeSnotMines.splice(i, 1);
+        explode(m.x, m.y, m.config, germ);
+        resolveMine();
+        break;
+      }
     }
   }
 }
@@ -1203,6 +1426,8 @@ function updateProjectiles(dt) {
 
   updateActiveStrikes(dt);
   updateActiveDrill(dt);
+  updateActiveShift(dt);
+  updateHazards(dt);
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
@@ -1219,22 +1444,17 @@ function updateProjectiles(dt) {
       p.fuse -= dt;
       if (p.fuse <= 0) {
         projectiles.splice(i, 1);
-        floatingTexts.push({
-          x: p.x,
-          y: p.y - 30,
-          text: "POOF!",
-          color: "#e2e8f0",
-          life: 0.95,
-          maxLife: 0.95
-        });
         explode(p.x, p.y, cfg);
         continue;
       }
-    } else if (p.type === "grenade" || p.type === "soap" || p.type === "skimmer") {
+    } else if (p.type === "grenade" || p.type === "soap") {
       p.fuse -= dt;
       if (p.fuse <= 0) {
         projectiles.splice(i, 1);
         explode(p.x, p.y, cfg);
+        if (gameState === "RETREAT" && !activeRetreatMine) {
+          gameState = "PROJECTILE";
+        }
         continue;
       }
     } else if (p.type === "mega") {
@@ -1244,17 +1464,8 @@ function updateProjectiles(dt) {
         p.fuseStarted = true;
         p.fuse = cfg.pauseFuse;
       }
-
       if (p.fuseStarted && p.fuse <= 0) {
         projectiles.splice(i, 1);
-        floatingTexts.push({
-          x: p.x,
-          y: p.y - 36,
-          text: "MEGA BLAST!",
-          color: "#fde047",
-          life: 1.15,
-          maxLife: 1.15
-        });
         explode(p.x, p.y, cfg);
         spawnMegaChildren(p.x, p.y);
         continue;
@@ -1272,41 +1483,35 @@ function updateProjectiles(dt) {
       p.x += dx;
       p.y += dy;
 
+      if (p.type === "lance" && cfg.maxRange) {
+        const traveled = Math.hypot(p.x - (p.startX ?? p.x), p.y - (p.startY ?? p.y));
+        if (traveled >= cfg.maxRange) {
+          projectiles.splice(i, 1);
+          explode(p.x, p.y, cfg);
+          removed = true;
+          break;
+        }
+      }
+
       if (p.type === "bunny") {
         if (p.x < 24) {
           p.x = 24;
           p.dir = 1;
           p.vx = cfg.moveSpeed || 3.9;
+          playWeaponSfx(cfg, "bounce");
         } else if (p.x > WIDTH - 24) {
           p.x = WIDTH - 24;
           p.dir = -1;
           p.vx = -(cfg.moveSpeed || 3.9);
+          playWeaponSfx(cfg, "bounce");
         }
       } else if (p.x < -180 || p.x > WIDTH + 180) {
-        lastFocusX = Math.max(100, Math.min(WIDTH - 100, p.x));
-        lastFocusY = Math.max(100, Math.min(WATER_Y - 120, p.y));
         projectiles.splice(i, 1);
         removed = true;
         break;
       }
 
       if (p.y >= WATER_Y) {
-        if (
-          p.type === "skimmer" &&
-          (p.skims || 0) < cfg.maxPoolSkims &&
-          Math.abs(p.vx) > 4.0 &&
-          p.vy > 0
-        ) {
-          p.y = WATER_Y - 2;
-          p.vy = -Math.max(4.8, Math.abs(p.vy) * 0.72);
-          p.vx *= 0.90;
-          p.skims = (p.skims || 0) + 1;
-          spawnAcidBurst(p.x, WATER_Y, currentMap.liquid.splashColor, 8);
-          break;
-        }
-
-        lastFocusX = Math.max(100, Math.min(WIDTH - 100, p.x));
-        lastFocusY = WATER_Y - 80;
         spawnAcidBurst(p.x, WATER_Y, currentMap.liquid.splashColor, 18);
         projectiles.splice(i, 1);
         removed = true;
@@ -1314,13 +1519,25 @@ function updateProjectiles(dt) {
       }
 
       if (p.y >= 0 && isSolid(p.x, p.y)) {
-        if ((p.type === "mini_spore" || p.type === "slime_drop") && p.age < 6) {
-          continue;
-        }
+        if (p.type === "mini_spore" && p.age < 6) continue;
 
         if (p.type === "gel") {
           projectiles.splice(i, 1);
-          deployBioGel(prevX, prevY, cfg);
+          deployBioGelBridge(prevX, prevY, cfg);
+          removed = true;
+          break;
+        }
+
+        if (p.type === "bleach") {
+          projectiles.splice(i, 1);
+          deployBleachPuddle(prevX, prevY, cfg);
+          removed = true;
+          break;
+        }
+
+        if (p.type === "mine") {
+          projectiles.splice(i, 1);
+          deploySnotMine(prevX, prevY, cfg);
           removed = true;
           break;
         }
@@ -1333,83 +1550,47 @@ function updateProjectiles(dt) {
             p.vy = (cfg.hopVy || -5.8) - (p.bounces % 2) * 0.9;
             p.vx = p.dir * (cfg.moveSpeed || 3.9);
             p.bounces = (p.bounces || 0) + 1;
+            playWeaponSfx(cfg, "bounce");
           } else if (Math.abs(normal.x) > 0.65 && p.turnCooldown <= 0) {
             p.dir *= -1;
             p.vx = p.dir * (cfg.moveSpeed || 3.9);
             p.vy = Math.min(p.vy, -4.0);
             p.turnCooldown = 0.14;
+            playWeaponSfx(cfg, "bounce");
           } else {
             p.vy = Math.abs(p.vy) * 0.4;
           }
           break;
         }
 
-        if (
-          p.type === "grenade" ||
-          p.type === "soap" ||
-          p.type === "skimmer" ||
-          p.type === "mega"
-        ) {
+        if (p.type === "grenade" || p.type === "soap" || p.type === "mega") {
           const normal = getTerrainNormal(prevX, prevY);
           const dot = p.vx * normal.x + p.vy * normal.y;
           p.x = prevX;
           p.y = prevY;
-
           if (dot < 0) {
-            if (p.type === "mega") {
-              if (!p.fuseStarted) {
-                p.fuseStarted = true;
-                p.fuse = cfg.pauseFuse;
-                p.vx = (p.vx - 2 * dot * normal.x) * 0.34;
-                p.vy = (p.vy - 2 * dot * normal.y) * 0.34;
-              } else {
-                p.vx = (p.vx - 2 * dot * normal.x) * 0.28;
-                p.vy = (p.vy - 2 * dot * normal.y) * 0.28;
-                if (normal.y < -0.5) {
-                  p.vx *= 0.65;
-                  if (Math.hypot(p.vx, p.vy) < 1.1) p.vy = 0;
-                }
-              }
-              p.bounces = (p.bounces || 0) + 1;
-            } else {
-              p.vx = (p.vx - 2 * dot * normal.x) * cfg.bounceFactor;
-              p.vy = (p.vy - 2 * dot * normal.y) * cfg.bounceFactor;
-              if (p.type === "soap") {
-                p.vx *= cfg.groundFriction || 0.74;
-                if (Math.hypot(p.vx, p.vy) < 0.85 && normal.y < -0.5) {
-                  p.vx *= 0.7;
-                  p.vy = 0;
-                }
-              } else if (p.type === "skimmer") {
-                if (Math.hypot(p.vx, p.vy) < 1.2 && normal.y < -0.5) {
-                  p.vx *= 0.9;
-                  p.vy = 0;
-                }
-              } else if (Math.hypot(p.vx, p.vy) < 0.7 && normal.y < -0.5) {
-                p.vx *= 0.85;
-                p.vy = 0;
-              }
+            if (p.type === "mega" && !p.fuseStarted) {
+              p.fuseStarted = true;
+              p.fuse = cfg.pauseFuse;
             }
+            const bf = p.type === "mega" ? 0.34 : cfg.bounceFactor;
+            p.vx = (p.vx - 2 * dot * normal.x) * bf;
+            p.vy = (p.vy - 2 * dot * normal.y) * bf;
+            if (p.type === "soap") p.vx *= cfg.groundFriction || 0.74;
+            playWeaponSfx(cfg, "bounce");
           }
           break;
         }
 
-        const hitNormal = p.type === "slime" ? getTerrainNormal(prevX, prevY) : null;
         projectiles.splice(i, 1);
         explode(p.x, p.y, cfg);
-        if (p.type === "cluster") {
-          spawnClusterChildren(p.x, p.y);
-        } else if (p.type === "slime") {
-          spawnSlimeDrops(p.x, p.y, hitNormal);
-        }
+        if (p.type === "cluster") spawnClusterChildren(p.x, p.y);
+        if (p.type === "strike_drop") spawnSanitizerMist(p.x, p.y, cfg);
         removed = true;
         break;
       }
 
-      if (p.type === "bunny") {
-        // Dust Bunny runs past germs so the player can time Space detonation right beside them
-        continue;
-      }
+      if (p.type === "bunny") continue;
 
       let hitGerm = false;
       for (const germ of germs) {
@@ -1420,7 +1601,23 @@ function updateProjectiles(dt) {
         if (dist <= GERM_RADIUS + cfg.radius) {
           if (p.type === "gel") {
             projectiles.splice(i, 1);
-            deployBioGel(p.x, p.y + GERM_RADIUS * 0.55, cfg);
+            deployBioGelBridge(p.x, p.y + GERM_RADIUS * 0.55, cfg);
+            removed = true;
+            hitGerm = true;
+            break;
+          }
+
+          if (p.type === "bleach") {
+            projectiles.splice(i, 1);
+            deployBleachPuddle(p.x, p.y, cfg);
+            removed = true;
+            hitGerm = true;
+            break;
+          }
+
+          if (p.type === "mine") {
+            projectiles.splice(i, 1);
+            explode(p.x, p.y, cfg, germ);
             removed = true;
             hitGerm = true;
             break;
@@ -1440,6 +1637,7 @@ function updateProjectiles(dt) {
               const bf = p.type === "mega" ? 0.34 : cfg.bounceFactor;
               p.vx = (p.vx - 2 * dot * nx) * bf;
               p.vy = (p.vy - 2 * dot * ny) * bf;
+              playWeaponSfx(cfg, "bounce");
             }
             hitGerm = true;
             break;
@@ -1447,11 +1645,8 @@ function updateProjectiles(dt) {
 
           projectiles.splice(i, 1);
           explode(p.x, p.y, cfg, germ);
-          if (p.type === "cluster") {
-            spawnClusterChildren(p.x, p.y);
-          } else if (p.type === "slime") {
-            spawnSlimeDrops(p.x, p.y, { x: 0, y: -1 });
-          }
+          if (p.type === "cluster") spawnClusterChildren(p.x, p.y);
+          if (p.type === "strike_drop") spawnSanitizerMist(p.x, p.y, cfg);
           removed = true;
           hitGerm = true;
           break;
@@ -1462,30 +1657,23 @@ function updateProjectiles(dt) {
 
     if (!removed) {
       p.trail.push({ x: p.x, y: p.y });
-      const maxTrail =
-        p.type === "mortar"
-          ? 26
-          : p.type === "mega"
-            ? 24
-            : p.type === "soap" || p.type === "slime_drop" || p.type === "bunny"
-              ? 10
-              : p.type === "mini_spore"
-                ? 14
-                : p.type === "skimmer" || p.type === "gel"
-                  ? 18
-                  : 22;
-      if (p.trail.length > maxTrail) {
-        p.trail.shift();
-      }
+      if (p.trail.length > 16) p.trail.shift();
     }
   }
 
-  if (projectiles.length === 0 && activeStrikes.length === 0 && !activeDrill) {
+  if (
+    projectiles.length === 0 &&
+    activeStrikes.length === 0 &&
+    !activeDrill &&
+    !lancePaused &&
+    !activeRetreatMine &&
+    !activeShift
+  ) {
     const wasFreeAction = freeActionPending;
     freeActionPending = false;
     if (wasFreeAction && activeGerm && activeGerm.alive) {
       resumeAfterFreeAction();
-    } else {
+    } else if (gameState === "PROJECTILE") {
       settleTimer = 0;
       settleElapsed = 0;
       gameState = "SETTLING";
@@ -1495,133 +1683,120 @@ function updateProjectiles(dt) {
   }
 }
 
-function drawActiveDrill() {
-  if (!activeDrill || !activeDrill.germ || !activeDrill.germ.alive) return;
-  const g = activeDrill.germ;
-  const wobble = Math.sin(elapsedTime * 55) * 2.2;
-
-  ctx.save();
-  ctx.translate(g.x + wobble, g.y + GERM_RADIUS - 2);
-
-  // Drill body cone pointing straight down
-  ctx.fillStyle = "#67e8f9";
-  ctx.strokeStyle = "#0e7490";
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-11, 0);
-  ctx.lineTo(11, 0);
-  ctx.lineTo(0, 26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Animated auger flutes
-  ctx.strokeStyle = "#ecfeff";
-  ctx.lineWidth = 2.4;
-  const offset = (elapsedTime * 28) % 8;
-  for (let y = 3 + offset; y < 22; y += 8) {
-    const hw = Math.max(2, 10 * (1 - y / 26));
-    ctx.beginPath();
-    ctx.moveTo(-hw, y);
-    ctx.lineTo(hw, y + 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Remaining drill time above germ
-  ctx.save();
-  ctx.font = "bold 17px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = "#0f172a";
-  const label = `${Math.max(0.1, activeDrill.timeLeft).toFixed(1)}s · SPACE STOP`;
-  ctx.strokeText(label, g.x, g.y - GERM_RADIUS - 54);
-  ctx.fillStyle = "#a5f3fc";
-  ctx.fillText(label, g.x, g.y - GERM_RADIUS - 54);
-  ctx.restore();
-}
-
 function drawActiveStrikes() {
+  for (const m of activeMistZones) {
+    const alpha = Math.min(0.55, (m.life / m.maxLife) * 0.7);
+    ctx.save();
+    ctx.fillStyle = `rgba(240, 249, 255, ${alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y - 10, m.radius, m.radius * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+    for (const b of activeBleachPuddles) {
+    const pulse = 1 + Math.sin(elapsedTime * 7) * 0.04;
+    const rx = b.radius * 0.85 * pulse;
+    ctx.save();
+    ctx.translate(b.x, b.y + 2);
+    ctx.fillStyle = "rgba(250, 204, 21, 0.78)";
+    ctx.strokeStyle = "#a16207";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-rx, 1);
+    ctx.quadraticCurveTo(-rx * 0.55, -10, -rx * 0.15, -6);
+    ctx.quadraticCurveTo(rx * 0.2, -13, rx * 0.55, -5);
+    ctx.quadraticCurveTo(rx, -2, rx, 3);
+    ctx.quadraticCurveTo(rx * 0.45, 9, 0, 8);
+    ctx.quadraticCurveTo(-rx * 0.55, 10, -rx, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(254, 249, 195, 0.8)";
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.25, -1, rx * 0.28, 2.6, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const m of activeSnotMines) {
+    const armed = elapsedTime >= m.armedAt;
+    const blink = armed && Math.floor(elapsedTime * 6) % 2 === 0;
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.fillStyle = "#84cc16";
+    ctx.strokeStyle = "#365314";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -2, 11, Math.PI, 0);
+    ctx.lineTo(13, 4);
+    ctx.lineTo(-13, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = blink ? "#ef4444" : "#7f1d1d";
+    ctx.beginPath();
+    ctx.arc(0, -13, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   for (const st of activeStrikes) {
     ctx.save();
     ctx.translate(st.x, st.y);
     ctx.scale(st.dir, 1);
-
     ctx.fillStyle = "#e0f2fe";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 2.6;
     drawRoundRectPath(ctx, -30, -14, 60, 26, 12);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(-20, -4, 40, 9);
-    ctx.fillStyle = "#0284c7";
-    ctx.fillRect(-7, 12, 14, 9);
-    ctx.strokeRect(-7, 12, 14, 9);
-
-    const bladeW = 14 + Math.sin(elapsedTime * 55) * 10;
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.lineTo(0, -22);
-    ctx.moveTo(-bladeW, -22);
-    ctx.lineTo(bladeW, -22);
-    ctx.stroke();
     ctx.restore();
   }
 
-  drawActiveDrill();
+  if (activeDrill && activeDrill.germ && activeDrill.germ.alive) {
+    const g = activeDrill.germ;
+    ctx.save();
+    ctx.translate(g.x + Math.sin(elapsedTime * 55) * 2.2, g.y + GERM_RADIUS - 2);
+    ctx.fillStyle = "#67e8f9";
+    ctx.strokeStyle = "#0e7490";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-11, 0);
+    ctx.lineTo(11, 0);
+    ctx.lineTo(0, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function drawWeaponAimGuide(germ, weapon) {
-  if (weapon.targeting === "map") {
-    const tx = Math.max(90, Math.min(WIDTH - 90, mouseX));
-    const ty = Math.max(200, Math.min(WATER_Y - 120, mouseY));
-
+    if (weapon.targeting === "map") {
+    const tx = Math.max(120, Math.min(WIDTH - 120, mouseX));
+    const ty = Math.max(120, Math.min(WATER_Y - 24, mouseY));
     ctx.save();
-    for (const off of weapon.dropOffsets) {
-      const lx = tx + off;
-      if (lx <= 10 || lx >= WIDTH - 10) continue;
-
-      let landY = WATER_Y;
-      for (let y = weapon.carrierY; y < WATER_Y; y += 6) {
-        if (isSolid(lx, y)) {
-          landY = y;
-          break;
-        }
-      }
-
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash([8, 9]);
+    if (weapon.type === "gel") {
+      const span = weapon.bridgeSpan || 190;
+      ctx.strokeStyle = "#2dd4bf";
+      ctx.lineWidth = weapon.bridgeThickness || 14;
+      ctx.lineCap = "round";
+      ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      ctx.moveTo(lx, weapon.carrierY);
-      ctx.lineTo(lx, landY);
+      ctx.moveTo(tx - span * 0.5, ty + 6);
+      ctx.quadraticCurveTo(tx, ty - 14, tx + span * 0.5, ty + 6);
       ctx.stroke();
       ctx.setLineDash([]);
-
-      ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+    } else {
+      ctx.strokeStyle = weapon.type === "shift" ? "#7dd3fc" : "#e0f2fe";
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(lx, landY, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 1.8;
+      ctx.arc(tx, ty, 20, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    ctx.strokeStyle = "#e0f2fe";
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(tx, ty, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(tx - 28, ty);
-    ctx.lineTo(tx + 28, ty);
-    ctx.moveTo(tx, ty - 28);
-    ctx.lineTo(tx, ty + 28);
-    ctx.stroke();
     ctx.restore();
     return;
   }
@@ -1633,76 +1808,9 @@ function drawWeaponAimGuide(germ, weapon) {
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(germ.x, germ.y);
-    ctx.arc(
-      germ.x,
-      germ.y,
-      weapon.reach,
-      germ.aimAngle - weapon.coneHalfAngle,
-      germ.aimAngle + weapon.coneHalfAngle
-    );
+    ctx.arc(germ.x, germ.y, weapon.reach, germ.aimAngle - weapon.coneHalfAngle, germ.aimAngle + weapon.coneHalfAngle);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  if (weapon.type === "soap") {
-    const side = Math.cos(germ.aimAngle) >= 0 ? 1 : -1;
-    const dx = germ.x + side * 22;
-    const dy = germ.y + GERM_RADIUS - 4;
-    ctx.save();
-    ctx.fillStyle = "rgba(251, 113, 133, 0.6)";
-    ctx.strokeStyle = "rgba(255, 241, 242, 0.9)";
-    ctx.lineWidth = 2;
-    drawRoundRectPath(ctx, dx - 12, dy - 7, 24, 14, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  if (weapon.type === "drill") {
-    ctx.save();
-    ctx.strokeStyle = "rgba(103, 232, 249, 0.85)";
-    ctx.lineWidth = 3.2;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(germ.x, germ.y + GERM_RADIUS + 4);
-    ctx.lineTo(germ.x, germ.y + GERM_RADIUS + 54);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(103, 232, 249, 0.9)";
-    ctx.beginPath();
-    ctx.moveTo(germ.x - 10, germ.y + GERM_RADIUS + 48);
-    ctx.lineTo(germ.x + 10, germ.y + GERM_RADIUS + 48);
-    ctx.lineTo(germ.x, germ.y + GERM_RADIUS + 64);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (weapon.type === "bunny") {
-    const dir = Math.cos(germ.aimAngle) >= 0 ? 1 : -1;
-    const bx = germ.x + dir * (GERM_RADIUS + 20);
-    const by = germ.y + 2;
-    ctx.save();
-    ctx.fillStyle = "rgba(226, 232, 240, 0.5)";
-    ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(bx, by, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.78)";
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(bx + dir * 16, by);
-    ctx.lineTo(bx + dir * 48, by - 14);
-    ctx.moveTo(bx + dir * 38, by - 16);
-    ctx.lineTo(bx + dir * 48, by - 14);
-    ctx.lineTo(bx + dir * 44, by - 4);
     ctx.stroke();
     ctx.restore();
     return;
@@ -1710,42 +1818,27 @@ function drawWeaponAimGuide(germ, weapon) {
 
   const cos = Math.cos(germ.aimAngle);
   const sin = Math.sin(germ.aimAngle);
-  const dotCount = weapon.type === "cough" ? 13 : 9;
-  const step = weapon.type === "cough" ? 26 : 22;
-
-  for (let i = 1; i <= dotCount; i++) {
-    const dist = GERM_RADIUS + 18 + i * step;
-    const px = germ.x + cos * dist;
-    const py = germ.y + sin * dist;
-    const alpha = Math.max(0.18, 0.92 - i * (weapon.type === "cough" ? 0.055 : 0.085));
-
-    ctx.fillStyle = `rgba(${weapon.aimColor}, ${alpha})`;
+  for (let i = 1; i <= 9; i++) {
+    const dist = GERM_RADIUS + 18 + i * 22;
+    ctx.fillStyle = `rgba(${weapon.aimColor}, ${Math.max(0.2, 0.9 - i * 0.08)})`;
     ctx.beginPath();
-    ctx.arc(px, py, Math.max(2.2, 5.2 - i * 0.25), 0, Math.PI * 2);
+    ctx.arc(germ.x + cos * dist, germ.y + sin * dist, 4.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = `rgba(15, 23, 42, ${alpha * 0.8})`;
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
   }
 
   if (isCharging) {
     const barW = 86;
-    const barH = 11;
     const bx = germ.x - barW / 2;
     const by = germ.y + GERM_RADIUS + 18;
-
     ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-    ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
-
-    const hue = 110 - chargePower * 110;
-    ctx.fillStyle = `hsl(${hue}, 90%, 55%)`;
-    ctx.fillRect(bx, by, barW * chargePower, barH);
+    ctx.fillRect(bx - 2, by - 2, barW + 4, 15);
+    ctx.fillStyle = `hsl(${110 - chargePower * 110}, 90%, 55%)`;
+    ctx.fillRect(bx, by, barW * chargePower, 11);
   }
 }
 
 function drawProjectile(p) {
   const cfg = p.config;
-
   for (let i = 0; i < p.trail.length; i++) {
     const t = p.trail[i];
     const ratio = (i + 1) / p.trail.length;
@@ -1755,289 +1848,51 @@ function drawProjectile(p) {
     ctx.fill();
   }
 
-  if (p.type === "grenade") {
+  if (p.type === "soap") {
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.rotate(p.age * 0.14 * (p.vx >= 0 ? 1 : -1));
-    ctx.fillStyle = "#e0f2fe";
-    ctx.beginPath();
-    ctx.arc(0, 0, cfg.radius + 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.72)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = cfg.projColor;
-    ctx.beginPath();
-    ctx.rect(-(cfg.radius + 1.5), -3.5, (cfg.radius + 1.5) * 2, 7);
-    ctx.fill();
-    const blink = Math.floor(elapsedTime * (p.fuse < 1 ? 14 : 6)) % 2 === 0;
-    ctx.fillStyle = blink && p.fuse < 1 ? "#ef4444" : "#0284c7";
-    ctx.beginPath();
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    const fuseText = Math.ceil(Math.max(0.01, p.fuse));
-    ctx.font = "bold 20px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.lineWidth = 3.8;
-    ctx.strokeStyle = "#0f172a";
-    ctx.strokeText(fuseText, p.x, p.y - 19);
-    ctx.fillStyle = p.fuse < 1.0 ? "#f87171" : "#facc15";
-    ctx.fillText(fuseText, p.x, p.y - 19);
-  } else if (p.type === "soap") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(Math.sin(elapsedTime * (p.fuse < 1 ? 26 : 8)) * 0.1);
-    drawRoundRectPath(ctx, -16, -9, 32, 18, 8);
-    ctx.fillStyle = Math.floor(elapsedTime * 10) % 2 === 0 && p.fuse < 1 ? "#fef08a" : "#fb7185";
+    drawRoundRectPath(ctx, -18, -10, 36, 20, 6);
+    ctx.fillStyle = "#fb7185";
     ctx.fill();
     ctx.strokeStyle = "#881337";
     ctx.lineWidth = 2.4;
     ctx.stroke();
-    drawRoundRectPath(ctx, -10, -4.5, 13, 4, 2);
-    ctx.fillStyle = "rgba(255, 241, 242, 0.78)";
-    ctx.fill();
-    ctx.fillStyle = "#e0f2fe";
-    ctx.beginPath();
-    ctx.arc(-8, -10, 3.5, 0, Math.PI * 2);
-    ctx.arc(9, -11, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    const fuseText = Math.ceil(Math.max(0.01, p.fuse));
-    ctx.font = "bold 22px system-ui, sans-serif";
+    ctx.fillStyle = "#fff1f2";
+    ctx.font = "900 9.5px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#0f172a";
-    ctx.strokeText(fuseText, p.x, p.y - 24);
-    ctx.fillStyle = p.fuse < 1.0 ? "#f87171" : "#facc15";
-    ctx.fillText(fuseText, p.x, p.y - 24);
-  } else if (p.type === "skimmer") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.age * 0.34 * (p.vx >= 0 ? 1 : -1));
-    drawRoundRectPath(ctx, -13, -7, 26, 14, 6);
-    ctx.fillStyle = "#f472b6";
-    ctx.fill();
-    ctx.strokeStyle = "#831843";
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    drawRoundRectPath(ctx, -8, -3.5, 11, 3, 1.5);
-    ctx.fillStyle = "rgba(253, 242, 248, 0.85)";
-    ctx.fill();
+    ctx.textBaseline = "middle";
+    ctx.fillText("SOAP", 0, 0.5);
     ctx.restore();
-
-    const fuseText = Math.ceil(Math.max(0.01, p.fuse));
-    ctx.font = "bold 19px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = "#0f172a";
-    ctx.strokeText(fuseText, p.x, p.y - 19);
-    ctx.fillStyle = p.fuse < 1.0 ? "#f87171" : "#fdf2f8";
-    ctx.fillText(fuseText, p.x, p.y - 19);
-  } else if (p.type === "strike_drop") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(Math.atan2(p.vy, p.vx) - Math.PI / 2);
-    ctx.fillStyle = "#38bdf8";
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.quadraticCurveTo(8, 2, 0, 10);
-    ctx.quadraticCurveTo(-8, 2, 0, -11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#e0f2fe";
-    ctx.beginPath();
-    ctx.arc(-2, 1, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (p.type === "slime_drop") {
+  } else if (p.type === "lance") {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.atan2(p.vy, p.vx));
     ctx.fillStyle = cfg.projColor;
-    ctx.strokeStyle = "#7c2d12";
-    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 7.5, 4.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#ffedd5";
-    ctx.beginPath();
-    ctx.arc(-1.8, -1.2, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-10, -5);
+    ctx.lineTo(-10, 5);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
-  } else if (p.type === "mortar") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.age * 0.12 * (p.vx >= 0 ? 1 : -1));
-    ctx.fillStyle = "#65a30d";
-    ctx.beginPath();
-    ctx.arc(0, 0, cfg.radius + 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#1a2e05";
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-    ctx.fillStyle = "#3f6212";
-    ctx.beginPath();
-    ctx.arc(4.5, 4, 3.3, 0, Math.PI * 2);
-    ctx.arc(-5, 2.5, 2.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#bef264";
-    ctx.beginPath();
-    ctx.arc(-3.5, -4, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (p.type === "mega") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    if (p.fuseStarted) {
-      const pulse = 18 + Math.sin(elapsedTime * 22) * 5;
-      ctx.strokeStyle = p.fuse < 1.0 ? "rgba(248, 113, 113, 0.8)" : "rgba(254, 240, 138, 0.75)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, pulse, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.rotate(p.age * 0.16 * (p.vx >= 0 ? 1 : -1));
-    }
-
-    ctx.fillStyle = "#facc15";
-    ctx.beginPath();
-    ctx.arc(0, 0, cfg.radius + 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#713f12";
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-
-    ctx.fillStyle = "#34d399";
-    ctx.beginPath();
-    ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fef9c3";
-    ctx.beginPath();
-    ctx.arc(-3.2, -3.5, 2.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    if (p.fuseStarted) {
-      const fuseText = Math.ceil(Math.max(0.01, p.fuse));
-      ctx.font = "bold 24px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.lineWidth = 4.2;
-      ctx.strokeStyle = "#0f172a";
-      ctx.strokeText(fuseText, p.x, p.y - 26);
-      ctx.fillStyle = p.fuse < 1.0 ? "#f87171" : "#fef08a";
-      ctx.fillText(fuseText, p.x, p.y - 26);
-    }
-  } else if (p.type === "gel") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(Math.atan2(p.vy, p.vx));
-    ctx.fillStyle = "#2dd4bf";
-    ctx.strokeStyle = "#0f766e";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 12, 8.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#99f6e4";
-    ctx.beginPath();
-    ctx.ellipse(-3, -2.6, 4.5, 2.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (p.type === "bunny") {
-    const dir = p.dir || 1;
-    const earBob = Math.sin(elapsedTime * 16) * 0.14;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.scale(dir, 1);
-
-    // Little fluffy tail
-    ctx.fillStyle = "#cbd5e1";
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-13, 3, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Floppy ears
-    for (const [ex, ey, rot] of [[-4, -13, -0.35 + earBob], [4, -14, 0.22 - earBob]]) {
-      ctx.save();
-      ctx.translate(ex, ey);
-      ctx.rotate(rot);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.beginPath();
-      ctx.ellipse(0, -4, 4, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Puffball body
-    ctx.fillStyle = Math.floor(elapsedTime * 12) % 2 === 0 && p.fuse < 1.5 ? "#fde68a" : "#e2e8f0";
-    ctx.beginPath();
-    ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
-    ctx.arc(-8, 4, 6.5, 0, Math.PI * 2);
-    ctx.arc(7, 4, 6.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Eyes & tiny pink nose facing forward
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(5, -2, 2.2, 0, Math.PI * 2);
-    ctx.arc(9.5, -2, 2.0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#f472b6";
-    ctx.beginPath();
-    ctx.arc(10.5, 2, 1.9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    const fuseText = `${Math.ceil(Math.max(0.01, p.fuse))}s`;
-    ctx.font = "bold 18px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.lineWidth = 3.6;
-    ctx.strokeStyle = "#0f172a";
-    ctx.strokeText(`${fuseText} · SPACE`, p.x, p.y - 29);
-    ctx.fillStyle = p.fuse < 1.5 ? "#f87171" : "#f8fafc";
-    ctx.fillText(`${fuseText} · SPACE`, p.x, p.y - 29);
   } else {
     ctx.fillStyle = cfg.projColor;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, cfg.radius + 1.5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, cfg.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.72)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  }
 
-    if (p.type === "cluster") {
-      ctx.fillStyle = "#86198f";
-      for (let k = 0; k < 4; k++) {
-        const ang = (k / 4) * Math.PI * 2 + p.age * 0.1;
-        ctx.beginPath();
-        ctx.arc(p.x + Math.cos(ang) * 4.5, p.y + Math.sin(ang) * 4.5, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (p.type === "slime") {
-      ctx.fillStyle = "#ffedd5";
-      ctx.beginPath();
-      ctx.arc(p.x - 2.4, p.y - 2.5, 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(p.x - 1.8, p.y - 1.8, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  if (p.fuse > 0 && (p.type === "soap" || p.type === "grenade" || p.type === "bunny" || (p.type === "mega" && p.fuseStarted))) {
+    const label = `${Math.max(0, p.fuse).toFixed(1)}s`;
+    ctx.save();
+    ctx.font = "800 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = "#0f172a";
+    ctx.strokeText(label, p.x, p.y - cfg.radius - 8);
+    ctx.fillStyle = "#fde047";
+    ctx.fillText(label, p.x, p.y - cfg.radius - 8);
+    ctx.restore();
   }
 }

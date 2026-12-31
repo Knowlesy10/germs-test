@@ -20,6 +20,7 @@ function isSolid(x, y) {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   if (ix < 0 || ix >= WIDTH || iy < 0 || iy >= HEIGHT) return false;
+  if (typeof isPointOnBioGelBridge === "function" && isPointOnBioGelBridge(x, y)) return true;
   return terrainImageData.data[(iy * WIDTH + ix) * 4 + 3] > 128;
 }
 

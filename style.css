@@ -121,6 +121,41 @@ body {
   filter: brightness(1.12);
 }
 
+.pill-btn.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-left: 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #4b5763 0%, #37414b 100%);
+  color: #dce4ec;
+  border-color: #1e252c;
+  border-top-color: #647382;
+}
+
+.audio-toggle-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.audio-toggle-icon .audio-slash {
+  display: none;
+}
+
+[data-audio-toggle].muted .audio-wave {
+  display: none;
+}
+
+[data-audio-toggle].muted .audio-slash {
+  display: inline;
+}
+
+[data-audio-toggle].muted {
+  color: #fecaca;
+}
+
 /* ============================================================================
    MAIN TOP HUD — HP Bars, Team Pips & Center Turn Banner
    ============================================================================ */
@@ -966,10 +1001,416 @@ body.is-fullscreen .hud {
 }
 
 body.is-fullscreen .stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  max-width: min(100%, calc((100vh - 84px) * 16 / 9));
+  max-width: none;
   border-radius: 0;
   border-left: none;
   border-right: none;
   border-bottom: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #05090d;
+}
+
+/* ============================================================================
+   MOBILE & TOUCH SUPPORT
+   ============================================================================ */
+body {
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body.is-fullscreen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+}
+
+body.is-fullscreen .hud {
+  flex: 0 0 auto;
+}
+
+body.is-fullscreen .stage-wrap canvas {
+  flex: 0 0 auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.stage-wrap canvas,
+.mc-btn {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-controls,
+.rotate-overlay {
+  display: none;
+}
+
+body.touch-device .mobile-controls {
+  display: block;
+}
+
+.mobile-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+.mc-cluster {
+  position: absolute;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mc-cluster > * {
+  pointer-events: auto;
+}
+
+.mc-move-cluster {
+  left: calc(10px + env(safe-area-inset-left, 0px));
+}
+
+.mc-action-cluster {
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mc-cam-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px solid rgba(148, 163, 184, 0.65);
+  border-top-color: rgba(226, 232, 240, 0.9);
+  background: linear-gradient(180deg, rgba(58, 69, 79, 0.86) 0%, rgba(30, 38, 46, 0.9) 100%);
+  color: #f1f5f9;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.mc-btn:active,
+.mc-btn.pressed {
+  transform: translateY(1px) scale(0.97);
+  filter: brightness(1.18);
+  border-color: #38bdf8;
+}
+
+.mc-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  pointer-events: none;
+}
+
+.mc-move {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+.mc-jump {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  color: #bbf7d0;
+  border-color: rgba(74, 222, 128, 0.55);
+}
+
+.mc-small {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 0.64rem;
+}
+
+.mc-pan-toggle.active {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.92) 0%, rgba(7, 59, 76, 0.94) 100%);
+}
+
+.mc-shoot {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  font-size: 0.86rem;
+  letter-spacing: 0.1em;
+  color: #fff1f2;
+  border-color: rgba(248, 113, 113, 0.7);
+  border-top-color: #fecdd3;
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.9) 0%, rgba(136, 19, 55, 0.94) 100%);
+}
+
+.mc-shoot.charging {
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.4), 0 4px 18px rgba(0, 0, 0, 0.5);
+  border-color: #facc15;
+}
+
+.mc-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(440px, calc(100% - 220px));
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 31, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.mc-hint.hidden {
+  opacity: 0;
+}
+
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 9, 13, 0.96);
+  color: #e6edf3;
+  text-align: center;
+}
+
+body.touch-device.rotate-needed .rotate-overlay {
+  display: flex;
+}
+
+.rotate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+}
+
+.rotate-card svg {
+  width: 64px;
+  height: 64px;
+  color: #5eead4;
+}
+
+.rotate-card strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rotate-card span {
+  color: #9aa8b6;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  body {
+    padding: 4px calc(4px + env(safe-area-inset-right, 0px)) 4px calc(4px + env(safe-area-inset-left, 0px));
+    min-height: 100vh;
+    min-height: 100dvh;
+    justify-content: flex-start;
+  }
+
+  .mode-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 4px 8px;
+    gap: 4px;
+    margin-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .mode-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mode-group {
+    padding: 0 8px;
+    flex: 0 0 auto;
+  }
+
+  .difficulty-group {
+    display: none;
+  }
+
+  .pill-btn {
+    padding: 5px 9px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .pill-btn.action-btn {
+    margin-left: 0;
+    flex: 0 0 auto;
+  }
+
+  .hud {
+    max-width: 100%;
+    gap: 8px;
+    padding: 5px 8px;
+    margin-bottom: 4px;
+  }
+
+  .player-name {
+    font-size: 0.64rem;
+    gap: 4px;
+  }
+
+  .hp-text {
+    font-size: 0.6rem;
+  }
+
+  .hp-track {
+    height: 8px;
+  }
+
+  .turn-badge {
+    font-size: 0.62rem;
+    padding: 3px 10px;
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+  }
+
+  .unit-pip {
+    width: 7px;
+    height: 7px;
+  }
+
+  .stage-wrap {
+    max-width: 100%;
+  }
+
+  .hud-inventory-btn {
+    top: 7px;
+    left: 8px;
+    height: 34px;
+    font-size: 0.64rem;
+    gap: 6px;
+    padding: 0 6px 0 8px;
+  }
+
+  .hud-inventory-btn .equipped-chip {
+    font-size: 0.62rem;
+    padding: 3px 7px;
+  }
+
+  .hud-timer {
+    top: 7px;
+    right: 8px;
+    font-size: 0.78rem;
+    padding: 4px 9px;
+  }
+
+  .hud-corner-controls {
+    top: 44px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .hud-pause-btn,
+  .hud-fullscreen-btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.62rem;
+  }
+
+  .inventory-overlay {
+    padding: 44px 8px 8px;
+  }
+
+  .inventory-card {
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 12px);
+    overflow-y: auto;
+  }
+
+  .inventory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .inv-tile {
+    height: 64px;
+  }
+
+  .inv-icon {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+  }
+
+  .inv-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .inv-name {
+    font-size: 0.56rem;
+  }
+
+  .bottom-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) and (orientation: landscape) {
+  .mc-hint {
+    display: none;
+  }
+
+  .mc-move,
+  .mc-jump {
+    width: 50px;
+    height: 50px;
+  }
+
+  .mc-shoot {
+    width: 78px;
+    height: 78px;
+  }
 }
